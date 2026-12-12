@@ -1,0 +1,2852 @@
+ <DOCTYPE html!>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مختبر قانون كولوم | COULOMB LAB</title>
+    <!-- استيراد خط Cairo من Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- استيراد Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            950: '#09101A',
+                            900: '#101B2B',
+                            850: '#152338',
+                            800: '#1B2D47',
+                            700: '#263E61',
+                        },
+                        gold: {
+                            300: '#EAD396',
+                            400: '#E2C478',
+                            500: '#D8B45A',
+                            600: '#B8933C',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            font-family: 'Cairo', sans-serif;
+            box-sizing: border-box;
+        }
+        body {
+            transition: background-color 0.3s ease, color 0.3s ease;
+            overflow-x: hidden;
+        }
+        /* شريط تمرير مخصص */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(16, 27, 43, 0.2);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D8B45A;
+            border-radius: 9999px;
+        }
+        /* تأثير زجاجي راقي */
+        .glass-panel {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        /* تنسيق مخصص لأشرطة التمرير Range */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 5px;
+            background: #334155;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #D8B45A;
+            cursor: pointer;
+            border: 2px solid #101B2B;
+            box-shadow: 0 0 8px rgba(216, 180, 90, 0.6);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        /* نبض خفيف للشحنات */
+        @keyframes subtleFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: subtleFloat 4s ease-in-out infinite;
+        }
+        /* تنسيقات الطباعة لتقرير التجربة */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #print-report-area, #print-report-area * {
+                visibility: visible;
+            }
+            #print-report-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white !important;
+                color: black !important;
+                padding: 20px;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-navy-900 dark:text-slate-100 min-h-screen flex flex-col">
+
+    <!-- نظام الإشعارات والرسائل المنبثقة (بديل alert/confirm) -->
+    <div id="toast-container" class="fixed top-5 left-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- نافذة تأكيد مخصصة -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-navy-850 border border-slate-200 dark:border-gold-500/30 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <h3 id="confirm-title" class="text-lg font-bold text-navy-900 dark:text-gold-400 mb-2">تأكيد الإجراء</h3>
+            <p id="confirm-message" class="text-sm text-slate-600 dark:text-slate-300 mb-6"></p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-200 dark:bg-navy-800 hover:bg-slate-300 dark:hover:bg-navy-700 transition">إلغاء</button>
+                <button id="confirm-ok" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 text-white hover:bg-red-700 transition">تأكيد</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- الشريط العلوي للهواتف والأجهزة اللوحية -->
+    <header class="lg:hidden sticky top-0 z-40 bg-white/90 dark:bg-navy-950/90 glass-panel border-b border-slate-200 dark:border-gold-500/20 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-navy-950 font-black shadow-md">
+                ⚡
+            </div>
+            <div>
+                <h1 class="text-sm font-extrabold text-navy-900 dark:text-gold-400 leading-tight">مختبر قانون كولوم</h1>
+                <p class="text-[10px] tracking-widest text-slate-500 dark:text-slate-400 font-bold">COULOMB LAB</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="toggleSound()" id="sound-btn-mobile" title="المؤثرات الصوتية" class="p-2 rounded-xl bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-gold-400">
+                🔊
+            </button>
+            <button onclick="toggleTheme()" id="theme-btn-mobile" title="تبديل المظهر" class="p-2 rounded-xl bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-gold-400">
+                ☀️
+            </button>
+            <button onclick="toggleSidebar()" class="p-2 rounded-xl bg-gold-500 text-navy-950 font-bold">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- الهيكل الرئيسي: قائمة جانبية + محتوى -->
+    <div class="flex flex-1 relative">
+        <!-- خلفية معتمة للقائمة الجانبية في الجوال -->
+        <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden"></div>
+
+        <!-- القائمة الجانبية (Sidebar) -->
+        <aside id="sidebar" class="fixed lg:sticky top-0 right-0 z-40 h-screen w-72 bg-white dark:bg-navy-950 border-l border-slate-200 dark:border-gold-500/20 flex flex-col justify-between transition-transform duration-300 translate-x-full lg:translate-x-0 shadow-2xl lg:shadow-none">
+            <div>
+                <!-- شعار المختبر -->
+                <div class="p-5 border-b border-slate-200 dark:border-gold-500/20 flex items-center justify-between">
+                    <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('home')">
+                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-navy-950 text-xl font-black shadow-lg shadow-gold-500/20">
+                            ⚡
+                        </div>
+                        <div>
+                            <h1 class="text-base font-extrabold text-navy-900 dark:text-gold-400">مختبر قانون كولوم</h1>
+                            <span class="text-[11px] font-bold tracking-widest text-slate-500 dark:text-slate-400 block">COULOMB LAB</span>
+                        </div>
+                    </div>
+                    <button onclick="toggleSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-navy-800">✕</button>
+                </div>
+
+                <!-- روابط التنقل -->
+                <nav class="p-3 space-y-1.5 overflow-y-auto max-h-[calc(100vh-190px)]" id="nav-links">
+                    <button data-page="home" onclick="navigateTo('home')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all bg-gold-500/15 text-navy-900 dark:text-gold-400 border border-gold-500/30">
+                        <span class="text-lg">🏛️</span>
+                        <span>الصفحة الرئيسية</span>
+                    </button>
+                    <button data-page="calculator" onclick="navigateTo('calculator')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-850 transition-all">
+                        <span class="text-lg">🧮</span>
+                        <span>الحاسبة العلمية الدقيقة</span>
+                    </button>
+                    <button data-page="simulation" onclick="navigateTo('simulation')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-850 transition-all">
+                        <span class="text-lg">⚛️</span>
+                        <span>المحاكاة البصرية والمجال</span>
+                    </button>
+                    <button data-page="charts" onclick="navigateTo('charts')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-850 transition-all">
+                        <span class="text-lg">📈</span>
+                        <span>الرسوم البيانية التفاعلية</span>
+                    </button>
+                    <button data-page="experiments" onclick="navigateTo('experiments')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-850 transition-all">
+                        <span class="text-lg">🧪</span>
+                        <span>مختبر التجارب الجاهزة</span>
+                    </button>
+                    <button data-page="history" onclick="navigateTo('history')" class="nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-850 transition-all">
+                        <div class="flex items-center gap-3">
+                            <span class="text-lg">🗂️</span>
+                            <span>سجل التجارب والتقارير</span>
+                        </div>
+                        <span id="sidebar-log-count" class="px-2 py-0.5 text-xs rounded-full bg-gold-500/20 text-gold-600 dark:text-gold-400 font-bold">0</span>
+                    </button>
+                    <button data-page="library" onclick="navigateTo('library')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-850 transition-all">
+                        <span class="text-lg">📚</span>
+                        <span>المكتبة التعليمية</span>
+                    </button>
+                    <button data-page="quiz" onclick="navigateTo('quiz')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-850 transition-all">
+                        <span class="text-lg">🎯</span>
+                        <span>الاختبارات التقييمية</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- أدوات التحكم السفلية في القائمة -->
+            <div class="p-4 border-t border-slate-200 dark:border-gold-500/20 space-y-2">
+                <div class="flex items-center gap-2">
+                    <button onclick="toggleTheme()" id="theme-toggle-btn" class="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-navy-850 hover:bg-slate-200 dark:hover:bg-navy-800 text-xs font-bold border border-slate-200 dark:border-gold-500/20 transition">
+                        <span id="theme-icon">☀️</span>
+                        <span id="theme-label">الوضع النهاري</span>
+                    </button>
+                    <button onclick="toggleSound()" id="sound-toggle-btn" title="تفعيل/كتم الصوت" class="p-2.5 rounded-xl bg-slate-100 dark:bg-navy-850 hover:bg-slate-200 dark:hover:bg-navy-800 text-xs font-bold border border-slate-200 dark:border-gold-500/20 transition">
+                        🔊
+                    </button>
+                </div>
+                <div class="text-[11px] text-center text-slate-500 dark:text-slate-400">
+                    نموذج الشحنات النقطية في الفراغ (SI)
+                </div>
+            </div>
+        </aside>
+
+        <!-- منطقة المحتوى الرئيسية -->
+        <main class="flex-1 flex flex-col min-w-0">
+            <div class="flex-1 p-4 md:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+
+                <!-- ========================================== -->
+                <!-- 1. الصفحة الرئيسية (HOME)                  -->
+                <!-- ========================================== -->
+                <section id="page-home" class="page-section space-y-8">
+                    <!-- البانر الترحيبي التفاعلي -->
+                    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-bl from-navy-950 via-navy-900 to-navy-800 text-white border border-gold-500/30 shadow-2xl p-6 md:p-10">
+                        <canvas id="hero-canvas" class="absolute inset-0 w-full h-full opacity-45 pointer-events-none"></canvas>
+                        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                            <div class="lg:col-span-7 space-y-5">
+                                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gold-500/15 border border-gold-500/40 text-gold-400 text-xs font-bold">
+                                    <span>🔬</span>
+                                    <span>مختبر الفيزياء الافتراضي المتقدم • الكهرباء الساكنة</span>
+                                </div>
+                                <h1 class="text-3xl md:text-5xl font-black leading-tight">
+                                    مختبر قانون كولوم
+                                    <span class="block text-gold-400 text-2xl md:text-3xl mt-1 tracking-wider font-extrabold">COULOMB LAB</span>
+                                </h1>
+                                <p class="text-slate-300 text-sm md:text-base leading-relaxed max-w-2xl">
+                                    بيئة علمية تفاعلية متكاملة لدراسة القوى الكهروستاتيكية بين الشحنات النقطية، ومحاكاة خطوط المجال الكهربائي المتجهة في الزمن الحقيقي، وتحليل العلاقات الفيزيائية بالرسوم البيانية الدقيقة وتوثيق التجارب المخبرية.
+                                </p>
+                                <div class="flex flex-wrap gap-3 pt-2">
+                                    <button onclick="navigateTo('simulation')" class="px-6 py-3.5 rounded-2xl bg-gradient-to-l from-gold-500 to-gold-400 hover:from-gold-400 hover:to-gold-300 text-navy-950 font-extrabold text-sm shadow-lg shadow-gold-500/25 flex items-center gap-2 transition transform hover:-translate-y-0.5">
+                                        <span>⚛️</span>
+                                        <span>بدء المحاكاة البصرية</span>
+                                    </button>
+                                    <button onclick="navigateTo('calculator')" class="px-6 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 text-white border border-white/20 font-bold text-sm flex items-center gap-2 transition">
+                                        <span>🧮</span>
+                                        <span>الانتقال إلى الحاسبة</span>
+                                    </button>
+                                    <button onclick="navigateTo('experiments')" class="px-5 py-3.5 rounded-2xl bg-navy-800/80 hover:bg-navy-700 text-gold-300 border border-gold-500/30 font-bold text-sm flex items-center gap-2 transition">
+                                        <span>🧪</span>
+                                        <span>التجارب الجاهزة (8)</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- بطاقة المعادلة البصرية -->
+                            <div class="lg:col-span-5">
+                                <div class="bg-navy-950/80 glass-panel border border-gold-500/30 rounded-2xl p-6 shadow-xl space-y-4">
+                                    <div class="flex items-center justify-between border-b border-slate-700/70 pb-3">
+                                        <span class="text-xs font-bold text-gold-400">الصيغة الرياضية لقانون كولوم</span>
+                                        <span class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold">النظام الدولي SI</span>
+                                    </div>
+                                    <div dir="ltr" class="text-center py-4 bg-navy-900/90 rounded-xl border border-slate-800">
+                                        <span class="text-2xl md:text-3xl font-black text-white tracking-wider">
+                                            F = k · <span class="text-gold-400">|q₁ · q₂|</span> / r²
+                                        </span>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-2.5 text-xs text-slate-300">
+                                        <div class="p-2.5 rounded-xl bg-navy-900/60 border border-slate-800">
+                                            <span class="text-gold-400 font-bold block">ثابت كولوم (k):</span>
+                                            <span dir="ltr">8.98755 × 10⁹ N·m²/C²</span>
+                                        </div>
+                                        <div class="p-2.5 rounded-xl bg-navy-900/60 border border-slate-800">
+                                            <span class="text-gold-400 font-bold block">افتراض النموذج:</span>
+                                            <span>شحنات نقطية في الفراغ/الهواء</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- بطاقات الإحصائيات الحية من LocalStorage -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white dark:bg-navy-850 rounded-2xl p-5 border border-slate-200 dark:border-gold-500/20 shadow-sm flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-gold-500/15 text-gold-600 dark:text-gold-400 flex items-center justify-center text-2xl font-bold">
+                                🗂️
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 font-semibold">التجارب المحفوظة</p>
+                                <h3 id="home-saved-count" class="text-2xl font-black text-navy-900 dark:text-white mt-0.5">0</h3>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-navy-850 rounded-2xl p-5 border border-slate-200 dark:border-gold-500/20 shadow-sm flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-2xl font-bold">
+                                ⚡
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-xs text-slate-500 dark:text-slate-400 font-semibold">آخر قوة محسوبة</p>
+                                <h3 id="home-last-force" dir="ltr" class="text-xl font-black text-navy-900 dark:text-gold-400 mt-0.5 truncate">0.5055 N</h3>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-navy-850 rounded-2xl p-5 border border-slate-200 dark:border-gold-500/20 shadow-sm flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center text-2xl font-bold">
+                                🧲
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 font-semibold">حالة التفاعل الحالية</p>
+                                <h3 id="home-last-type" class="text-lg font-extrabold text-navy-900 dark:text-white mt-0.5">قوة تجاذب</h3>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-navy-850 rounded-2xl p-5 border border-slate-200 dark:border-gold-500/20 shadow-sm flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center text-2xl font-bold">
+                                🧪
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 font-semibold">التجارب الموجهة</p>
+                                <h3 class="text-2xl font-black text-navy-900 dark:text-white mt-0.5">8 تجارب</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- بطاقات الوصول السريع وافتراضات النموذج العلمي -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 bg-white dark:bg-navy-850 rounded-2xl p-6 border border-slate-200 dark:border-gold-500/20 shadow-sm space-y-4">
+                            <h2 class="text-lg font-extrabold text-navy-900 dark:text-gold-400 flex items-center gap-2">
+                                <span>🧭</span>
+                                <span>أقسام المختبر المتكاملة</span>
+                            </h2>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div onclick="navigateTo('calculator')" class="p-4 rounded-xl bg-slate-50 dark:bg-navy-900/70 hover:border-gold-500 border border-slate-200 dark:border-slate-800 cursor-pointer transition">
+                                    <h3 class="font-bold text-sm text-navy-900 dark:text-gold-300 mb-1">🧮 الحاسبة العلمية التفصيلية</h3>
+                                    <p class="text-xs text-slate-600 dark:text-slate-400">تحويل فوري للوحدات (C, mC, μC, nC) وخطوات تعويض رياضي كاملة وتفسير فيزيائي.</p>
+                                </div>
+                                <div onclick="navigateTo('simulation')" class="p-4 rounded-xl bg-slate-50 dark:bg-navy-900/70 hover:border-gold-500 border border-slate-200 dark:border-slate-800 cursor-pointer transition">
+                                    <h3 class="font-bold text-sm text-navy-900 dark:text-gold-300 mb-1">⚛️ محاكاة الشحنات وخطوط المجال</h3>
+                                    <p class="text-xs text-slate-600 dark:text-slate-400">سحب تفاعلي للشحنات مع رسم حقيقي لخطوط المجال الكهربائي وتراكب متعدد الشحنات.</p>
+                                </div>
+                                <div onclick="navigateTo('charts')" class="p-4 rounded-xl bg-slate-50 dark:bg-navy-900/70 hover:border-gold-500 border border-slate-200 dark:border-slate-800 cursor-pointer transition">
+                                    <h3 class="font-bold text-sm text-navy-900 dark:text-gold-300 mb-1">📈 الرسوم البيانية التحليلية</h3>
+                                    <p class="text-xs text-slate-600 dark:text-slate-400">استكشاف قانون التربيع العكسي (F-r) والتناسب الطردي (F-q) تفاعلياً.</p>
+                                </div>
+                                <div onclick="navigateTo('quiz')" class="p-4 rounded-xl bg-slate-50 dark:bg-navy-900/70 hover:border-gold-500 border border-slate-200 dark:border-slate-800 cursor-pointer transition">
+                                    <h3 class="font-bold text-sm text-navy-900 dark:text-gold-300 mb-1">🎯 الاختبارات التقييمية</h3>
+                                    <p class="text-xs text-slate-600 dark:text-slate-400">اختبر فهمك عبر مسائل حسابية وأسئلة مفاهيمية بتصحيح فوري وتفسير علمي.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-navy-850 rounded-2xl p-6 border border-slate-200 dark:border-gold-500/20 shadow-sm space-y-3">
+                            <h2 class="text-lg font-extrabold text-navy-900 dark:text-gold-400 flex items-center gap-2">
+                                <span>📋</span>
+                                <span>افتراضات النموذج الفيزيائي</span>
+                            </h2>
+                            <ul class="space-y-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                                <li class="flex items-start gap-2">
+                                    <span class="text-gold-500 font-bold">•</span>
+                                    <span><strong>الشحنات النقطية:</strong> تُعامل الأجسام المشحونة كشحنات نقطية تتركز في مراكزها الهندسية مقارنة بالمسافة الفاصلة بينها.</span>
+                                </li>
+                                <li class="flex items-start gap-2">
+                                    <span class="text-gold-500 font-bold">•</span>
+                                    <span><strong>الوسط المحيط:</strong> تُجرى الحسابات في الفراغ أو الهواء الجاف حيث ثابت العزل النسبي <span dir="ltr">εᵣ ≈ 1</span>.</span>
+                                </li>
+                                <li class="flex items-start gap-2">
+                                    <span class="text-gold-500 font-bold">•</span>
+                                    <span><strong>السكون النسبي:</strong> الشحنات في حالة سكون كهروستاتيكي (لا توجد مجالات مغناطيسية ناتجة عن حركتها).</span>
+                                </li>
+                                <li class="flex items-start gap-2">
+                                    <span class="text-gold-500 font-bold">•</span>
+                                    <span><strong>مبدأ التراكب:</strong> في أنظمة تعدد الشحنات، القوة المحصلة هي الجمع الاتجاهي للقوى الفردية المؤثرة على الشحنة.</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- 2. الحاسبة العلمية الدقيقة (CALCULATOR)    -->
+                <!-- ========================================== -->
+                <section id="page-calculator" class="page-section hidden space-y-6">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-black text-navy-900 dark:text-gold-400">🧮 الحاسبة العلمية لقانون كولوم</h2>
+                            <p class="text-xs md:text-sm text-slate-600 dark:text-slate-400 mt-1">حساب القوة الكهروستاتيكية بدقة النظام الدولي SI مع خطوات الحل التفصيلية والتفسير العلمي</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="resetCalculatorDefaults()" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-navy-800 hover:bg-slate-300 dark:hover:bg-navy-700 text-xs font-bold transition">
+                                ↺ إعادة الضبط (المثال القياسي)
+                            </button>
+                            <button onclick="clearCalculatorFields()" class="px-3.5 py-2 rounded-xl bg-red-500/15 text-red-600 dark:text-red-400 hover:bg-red-500/25 text-xs font-bold transition">
+                                🗑️ مسح الحقول
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- لوحة الإدخال -->
+                        <div class="lg:col-span-5 bg-white dark:bg-navy-850 rounded-2xl p-6 border border-slate-200 dark:border-gold-500/20 shadow-sm space-y-5">
+                            <h3 class="text-base font-extrabold text-navy-900 dark:text-gold-400 border-b border-slate-200 dark:border-slate-700 pb-3">مدخلات التجربة</h3>
+
+                            <!-- رسالة الخطأ -->
+                            <div id="calc-error-box" class="hidden p-3.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-600 dark:text-red-300 text-xs font-bold"></div>
+
+                            <!-- الشحنة الأولى q1 -->
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">الشحنة الأولى (q₁)</label>
+                                <div class="flex gap-2">
+                                    <input type="number" step="any" id="calc-q1" value="3" placeholder="أدخل قيمة q1" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-slate-700 text-sm font-bold focus:outline-none focus:border-gold-500">
+                                    <select id="calc-q1-unit" class="w-24 px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-slate-700 text-sm font-bold focus:outline-none focus:border-gold-500">
+                                        <option value="1">C</option>
+                                        <option value="1e-3">mC</option>
+                                        <option value="1e-6" selected>μC</option>
+                                        <option value="1e-9">nC</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- الشحنة الثانية q2 -->
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">الشحنة الثانية (q₂)</label>
+                                <div class="flex gap-2">
+                                    <input type="number" step="any" id="calc-q2" value="-3" placeholder="أدخل قيمة q2" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-slate-700 text-sm font-bold focus:outline-none focus:border-gold-500">
+                                    <select id="calc-q2-unit" class="w-24 px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-slate-700 text-sm font-bold focus:outline-none focus:border-gold-500">
+                                        <option value="1">C</option>
+                                        <option value="1e-3">mC</option>
+                                        <option value="1e-6" selected>μC</option>
+                                        <option value="1e-9">nC</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- المسافة r -->
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">المسافة الفاصلة بين مركزي الشحنتين (r)</label>
+                                <div class="flex gap-2">
+                                    <input type="number" step="any" min="0.000001" id="calc-r" value="0.4" placeholder="أدخل المسافة r" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-slate-700 text-sm font-bold focus:outline-none focus:border-gold-500">
+                                    <select id="calc-r-unit" class="w-24 px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-slate-700 text-sm font-bold focus:outline-none focus:border-gold-500">
+                                        <option value="1" selected>m</option>
+                                        <option value="1e-2">cm</option>
+                                        <option value="1e-3">mm</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- ثابت كولوم k -->
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">ثابت كولوم (k)</label>
+                                <select id="calc-k" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-slate-700 text-xs md:text-sm font-bold focus:outline-none focus:border-gold-500">
+                                    <option value="8987551792.3" selected>الدقيق: 8.9875517923 × 10⁹ N·m²/C²</option>
+                                    <option value="9000000000">التقريبي: 9 × 10⁹ N·m²/C²</option>
+                                </select>
+                            </div>
+
+                            <!-- زر الحساب -->
+                            <button onclick="runCalculator(true)" class="w-full py-3.5 rounded-2xl bg-gradient-to-l from-gold-500 to-gold-400 hover:from-gold-400 hover:to-gold-300 text-navy-950 font-black text-sm shadow-lg shadow-gold-500/20 transition transform active:scale-98">
+                                ⚡ احسب القوة الكهربائية الآن
+                            </button>
+
+                            <!-- حفظ التجربة في السجل -->
+                            <div class="pt-3 border-t border-slate-200 dark:border-slate-700 space-y-2.5">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">ملاحظات التجربة (للحفظ في السجل)</label>
+                                <input type="text" id="calc-notes" placeholder="مثال: تجربة التحقق من التجاذب بين شحنتين متعاكستين" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-300 dark:border-slate-700 text-xs focus:outline-none focus:border-gold-500">
+                                <div class="flex gap-2">
+                                    <button onclick="saveCurrentExperiment()" class="flex-1 py-2.5 rounded-xl bg-navy-900 dark:bg-navy-800 hover:bg-navy-800 dark:hover:bg-navy-700 text-gold-400 border border-gold-500/30 text-xs font-bold transition">
+                                        💾 حفظ في سجل التجارب
+                                    </button>
+                                    <button onclick="navigateTo('simulation')" class="py-2.5 px-3.5 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 hover:bg-sky-500/25 text-xs font-bold transition">
+                                        ⚛️ عرض بالمحاكاة
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- لوحة النتائج وخطوات الحل -->
+                        <div class="lg:col-span-7 space-y-5">
+                            <!-- بطاقة النتيجة النهائية -->
+                            <div class="bg-gradient-to-br from-navy-950 to-navy-850 text-white rounded-2xl p-6 border border-gold-500/40 shadow-xl">
+                                <div class="flex flex-wrap items-center justify-between gap-4">
+                                    <div>
+                                        <span class="text-xs font-bold text-gold-400 block mb-1">مقدار القوة الكهربائية المتبادلة (F)</span>
+                                        <div dir="ltr" class="text-3xl md:text-4xl font-black text-white tracking-tight" id="res-force-main">
+                                            0.5055 N
+                                        </div>
+                                        <div dir="ltr" class="text-xs text-slate-400 mt-1 font-mono" id="res-force-sci">
+                                            5.0555 × 10⁻¹ N
+                                        </div>
+                                    </div>
+                                    <div id="res-force-badge" class="px-4 py-2.5 rounded-2xl bg-sky-500/20 border border-sky-400/40 text-sky-300 font-extrabold text-sm flex items-center gap-2">
+                                        <span>🧲</span>
+                                        <span>قوة تجاذب (Attraction)</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- خطوات الحل الرياضي -->
+                            <div class="bg-white dark:bg-navy-850 rounded-2xl p-6 border border-slate-200 dark:border-gold-500/20 shadow-sm space-y-4">
+                                <h3 class="text-base font-extrabold text-navy-900 dark:text-gold-400">📐 خطوات الحل بالتعويض الرياضي</h3>
+                                
+                                <div class="space-y-3 text-xs md:text-sm">
+                                    <!-- الخطوة 1: القانون -->
+                                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-navy-900/80 border border-slate-200 dark:border-slate-800">
+                                        <span class="font-bold text-gold-600 dark:text-gold-400 block mb-1">1. القانون الفيزيائي المستخدم:</span>
+                                        <div dir="ltr" class="font-mono text-sm font-bold text-slate-800 dark:text-slate-200">
+                                            F = k · |q₁ · q₂| / r²
+                                        </div>
+                                    </div>
+
+                                    <!-- الخطوة 2: تحويل الوحدات -->
+                                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-navy-900/80 border border-slate-200 dark:border-slate-800">
+                                        <span class="font-bold text-gold-600 dark:text-gold-400 block mb-1">2. تحويل المدخلات إلى وحدات النظام الدولي (SI):</span>
+                                        <div dir="ltr" id="res-step-units" class="font-mono text-xs md:text-sm text-slate-700 dark:text-slate-300 space-y-1">
+                                            <div>q₁ = 3 μC = 3.000 × 10⁻⁶ C</div>
+                                            <div>q₂ = -3 μC = -3.000 × 10⁻⁶ C</div>
+                                            <div>r = 0.4 m = 0.4000 m</div>
+                                            <div>k = 8.9875517923 × 10⁹ N·m²/C²</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- الخطوة 3: التعويض -->
+                                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-navy-900/80 border border-slate-200 dark:border-slate-800">
+                                        <span class="font-bold text-gold-600 dark:text-gold-400 block mb-1">3. التعويض المباشر والحساب:</span>
+                                        <div dir="ltr" id="res-step-sub" class="font-mono text-xs md:text-sm text-slate-700 dark:text-slate-300 space-y-1 overflow-x-auto">
+                                            <div>F = (8.98755 × 10⁹) × | (3 × 10⁻⁶) × (-3 × 10⁻⁶) | / (0.4)²</div>
+                                            <div>F = (8.98755 × 10⁹) × (9 × 10⁻¹²) / 0.16</div>
+                                            <div class="text-gold-600 dark:text-gold-400 font-bold">F = 0.50555 N</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- الخطوة 4: التفسير العلمي -->
+                                    <div class="p-4 rounded-xl bg-gold-500/10 border border-gold-500/30">
+                                        <span class="font-bold text-navy-900 dark:text-gold-400 block mb-1">💡 التفسير العلمي للنتيجة:</span>
+                                        <p id="res-explanation" class="text-xs md:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                                            بما أن الشحنتين مختلفتان في الإشارة (إحداهما موجبة والأخرى سالبة)، تنشأ بينهما قوة تجاذب كهروستاتيكية مقدارها 0.5055 N تؤثر على كل من الشحنتين باتجاه الشحنة الأخرى وفقاً لقانون نيوتن الثالث.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- 3. المحاكاة البصرية التفاعلية (SIMULATION) -->
+                <!-- ========================================== -->
+                <section id="page-simulation" class="page-section hidden space-y-5">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-black text-navy-900 dark:text-gold-400">⚛️ المحاكاة البصرية وخطوط المجال الكهربائي</h2>
+                            <p class="text-xs md:text-sm text-slate-600 dark:text-slate-400 mt-1">اسحب الشحنات بالماوس أو اللمس، وراقب متجهات القوة وخطوط المجال الكهربائي المحسوبة رياضياً</p>
+                        </div>
+
+                        <!-- التبديل بين وضع الشحنتين ووضع تعدد الشحنات -->
+                        <div class="inline-flex p-1 rounded-2xl bg-slate-200 dark:bg-navy-950 border border-slate-300 dark:border-gold-500/20">
+                            <button id="sim-mode-two-btn" onclick="switchSimMode('two')" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-gold-500 text-navy-950 shadow transition">
+                                وضع الشحنتين (قانون كولوم)
+                            </button>
+                            <button id="sim-mode-multi-btn" onclick="switchSimMode('multi')" class="px-4 py-2 rounded-xl text-xs font-extrabold text-slate-600 dark:text-slate-300 transition">
+                                تعدد الشحنات ومبدأ التراكب
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ================================ -->
+                    <!-- الوضع الأول: محاكاة الشحنتين    -->
+                    <!-- ================================ -->
+                    <div id="sim-two-container" class="space-y-4">
+                        <!-- شريط الأدوات العلوي للمحاكاة -->
+                        <div class="bg-white dark:bg-navy-850 rounded-2xl p-4 border border-slate-200 dark:border-gold-500/20 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="toggleFieldLines()" id="btn-toggle-field" class="px-3.5 py-2 rounded-xl bg-gold-500/20 text-navy-900 dark:text-gold-400 border border-gold-500/40 text-xs font-bold transition">
+                                    🌐 خطوط المجال: مفعّلة
+                                </button>
+                                <button onclick="toggleSimGrid()" id="btn-toggle-grid" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300 text-xs font-bold transition">
+                                    📏 الشبكة والمسطرة: مفعّلة
+                                </button>
+                                <button onclick="setSimPreset(3, -3, 0.4)" class="px-3 py-2 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-300 text-xs font-bold transition">
+                                    + / - تجاذب
+                                </button>
+                                <button onclick="setSimPreset(4, 4, 0.4)" class="px-3 py-2 rounded-xl bg-red-500/15 text-red-600 dark:text-red-300 text-xs font-bold transition">
+                                    + / + تنافر
+                                </button>
+                                <button onclick="setSimPreset(-4, -4, 0.4)" class="px-3 py-2 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-300 text-xs font-bold transition">
+                                    - / - تنافر
+                                </button>
+                                <button onclick="setSimPreset(5, 0, 0.4)" class="px-3 py-2 rounded-xl bg-slate-500/15 text-slate-600 dark:text-slate-300 text-xs font-bold transition">
+                                    شحنة منفردة
+                                </button>
+                            </div>
+                            <button onclick="resetTwoChargeSim()" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-navy-800 hover:bg-slate-300 dark:hover:bg-navy-700 text-xs font-bold transition">
+                                ↺ إعادة الوضع الافتراضي
+                            </button>
+                        </div>
+
+                        <!-- لوحة Canvas للمحاكاة -->
+                        <div id="sim-canvas-wrapper" class="relative rounded-3xl overflow-hidden border-2 border-slate-300 dark:border-gold-500/30 bg-navy-950 shadow-2xl">
+                            <canvas id="sim-canvas" class="w-full h-[420px] md:h-[500px] block cursor-grab active:cursor-grabbing touch-none"></canvas>
+                            
+                            <!-- شريط القراءات الحية العائم -->
+                            <div class="absolute top-3 right-3 left-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                                <div class="bg-navy-900/85 glass-panel border border-gold-500/30 rounded-xl px-3.5 py-2 text-xs text-white flex flex-wrap items-center gap-4">
+                                    <div>
+                                        <span class="text-slate-400">المسافة r:</span>
+                                        <span id="sim-hud-r" dir="ltr" class="font-bold text-gold-400">0.400 m</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-slate-400">القوة F:</span>
+                                        <span id="sim-hud-f" dir="ltr" class="font-bold text-emerald-400">0.5055 N</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-slate-400">النوع:</span>
+                                        <span id="sim-hud-type" class="font-bold text-sky-400">تجاذب</span>
+                                    </div>
+                                </div>
+                                <button onclick="toggleFullscreenSim()" class="pointer-events-auto px-3 py-2 rounded-xl bg-navy-900/85 border border-gold-500/30 text-gold-400 text-xs font-bold hover:bg-navy-800 transition">
+                                    ⛶ ملء الشاشة
+                                </button>
+                            </div>
+
+                            <!-- مفتاح الألوان السفلي -->
+                            <div class="absolute bottom-3 right-3 bg-navy-900/85 glass-panel border border-slate-700 rounded-xl px-3 py-1.5 text-[11px] text-slate-300 flex items-center gap-3 pointer-events-none">
+                                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span> شحنة موجبة (+)</span>
+                                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span> شحنة سالبة (-)</span>
+                                <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-amber-400 inline-block"></span> متجه القوة</span>
+                            </div>
+                        </div>
+
+                        <!-- أشرطة التحكم السريعة بالشحنات -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- تحكم q1 -->
+                            <div class="bg-white dark:bg-navy-850 rounded-2xl p-4 border border-slate-200 dark:border-gold-500/20 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm font-extrabold text-red-500">الشحنة الأولى (q₁)</span>
+                                    <span id="sim-q1-val-label" dir="ltr" class="px-2.5 py-1 rounded-lg bg-red-500/15 text-red-500 font-mono text-xs font-bold">+3.0 μC</span>
+                                </div>
+                                <input type="range" id="sim-q1-slider" min="-10" max="10" step="0.5" value="3" oninput="updateSimFromSliders()" class="w-full">
+                                <div class="flex justify-between text-[11px] text-slate-400" dir="ltr">
+                                    <span>-10 μC</span>
+                                    <span>0 μC</span>
+                                    <span>+10 μC</span>
+                                </div>
+                            </div>
+
+                            <!-- تحكم q2 -->
+                            <div class="bg-white dark:bg-navy-850 rounded-2xl p-4 border border-slate-200 dark:border-gold-500/20 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm font-extrabold text-blue-500">الشحنة الثانية (q₂)</span>
+                                    <span id="sim-q2-val-label" dir="ltr" class="px-2.5 py-1 rounded-lg bg-blue-500/15 text-blue-500 font-mono text-xs font-bold">-3.0 μC</span>
+                                </div>
+                                <input type="range" id="sim-q2-slider" min="-10" max="10" step="0.5" value="-3" oninput="updateSimFromSliders()" class="w-full">
+                                <div class="flex justify-between text-[11px] text-slate-400" dir="ltr">
+                                    <span>-10 μC</span>
+                                    <span>0 μC</span>
+                                    <span>+10 μC</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ============================================== -->
+                    <!-- الوضع الثاني: تعدد الشحنات ومبدأ التراكب       -->
+                    <!-- ============================================== -->
+                    <div id="sim-multi-container" class="hidden space-y-4">
+                        <div class="bg-white dark:bg-navy-850 rounded-2xl p-4 border border-slate-200 dark:border-gold-500/20 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="addMultiCharge(4)" class="px-3.5 py-2 rounded-xl bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30 text-xs font-bold hover:bg-red-500/25 transition">
+                                    + إضافة شحنة موجبة (+4 μC)
+                                </button>
+                                <button onclick="addMultiCharge(-4)" class="px-3.5 py-2 rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 text-xs font-bold hover:bg-blue-500/25 transition">
+                                    + إضافة شحنة سالبة (-4 μC)
+                                </button>
+                                <button onclick="toggleMultiFieldLines()" id="btn-multi-field" class="px-3.5 py-2 rounded-xl bg-gold-500/20 text-navy-900 dark:text-gold-400 border border-gold-500/40 text-xs font-bold transition">
+                                    🌐 خطوط المجال: مفعّلة
+                                </button>
+                            </div>
+                            <button onclick="resetMultiChargeSim()" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-navy-800 hover:bg-slate-300 dark:hover:bg-navy-700 text-xs font-bold transition">
+                                ↺ إعادة التعيين
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                            <!-- لوحة الرسم المتعددة -->
+                            <div class="lg:col-span-8 rounded-3xl overflow-hidden border-2 border-slate-300 dark:border-gold-500/30 bg-navy-950 shadow-xl relative">
+                                <canvas id="multi-canvas" class="w-full h-[450px] md:h-[520px] block cursor-grab active:cursor-grabbing touch-none"></canvas>
+                                <div class="absolute bottom-3 right-3 bg-navy-900/85 glass-panel border border-slate-700 rounded-xl px-3 py-1.5 text-[11px] text-slate-300 flex flex-wrap items-center gap-3 pointer-events-none">
+                                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> نقطة اختبار المجال (P)</span>
+                                    <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-emerald-400 inline-block"></span> محصلة القوة (F_net)</span>
+                                </div>
+                            </div>
+
+                            <!-- لوحة بيانات التراكب ونقطة الاختبار -->
+                            <div class="lg:col-span-4 space-y-4">
+                                <!-- قراءة المجال عند نقطة الاختبار -->
+                                <div class="bg-gradient-to-br from-navy-950 to-navy-850 text-white rounded-2xl p-4 border border-amber-400/40 space-y-2">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-extrabold text-amber-400">📍 المجال الكهربائي عند نقطة الاختبار (P)</span>
+                                    </div>
+                                    <div dir="ltr" class="text-xl font-black text-white" id="multi-probe-e">
+                                        E = 0.00 × 10⁴ N/C
+                                    </div>
+                                    <div dir="ltr" class="grid grid-cols-3 gap-2 text-[11px] font-mono text-slate-300 pt-1">
+                                        <div class="bg-navy-900/80 p-1.5 rounded text-center" id="multi-probe-ex">Ex: 0</div>
+                                        <div class="bg-navy-900/80 p-1.5 rounded text-center" id="multi-probe-ey">Ey: 0</div>
+                                        <div class="bg-navy-900/80 p-1.5 rounded text-center" id="multi-probe-ang">θ: 0°</div>
+                                    </div>
+                                </div>
+
+                                <!-- قائمة الشحنات ومحصلات القوى عليها -->
+                                <div class="bg-white dark:bg-navy-850 rounded-2xl p-4 border border-slate-200 dark:border-gold-500/20 space-y-3 max-h-[360px] overflow-y-auto">
+                                    <h3 class="text-xs font-extrabold text-navy-900 dark:text-gold-400">الشحنات ومحصلة القوى (مبدأ التراكب)</h3>
+                                    <div id="multi-charges-list" class="space-y-2.5"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- 4. الرسوم البيانية التفاعلية (CHARTS)      -->
+                <!-- ========================================== -->
+                <section id="page-charts" class="page-section hidden space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-black text-navy-900 dark:text-gold-400">📈 الرسوم البيانية التحليلية التفاعلية</h2>
+                        <p class="text-xs md:text-sm text-slate-600 dark:text-slate-400 mt-1">مرّر المؤشر أو المس الرسم البياني لاستكشاف تغير القوة الكهربائية مع المسافة ومقدار الشحنة</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- الرسم الأول: القوة مقابل المسافة -->
+                        <div class="bg-white dark:bg-navy-850 rounded-2xl p-5 border border-slate-200 dark:border-gold-500/20 shadow-sm space-y-4">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <h3 class="text-base font-extrabold text-navy-900 dark:text-gold-400">1. القوة (F) مقابل المسافة (r)</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">علاقة التناسب العكسي التربيعي (<span dir="ltr">F ∝ 1/r²</span>)</p>
+                                </div>
+                                <span id="chart1-hover-info" dir="ltr" class="px-2.5 py-1 rounded-lg bg-gold-500/15 text-gold-600 dark:text-gold-400 font-mono text-xs font-bold">
+                                    r = 0.40 m | F = 0.51 N
+                                </span>
+                            </div>
+                            <div class="relative rounded-xl overflow-hidden bg-navy-950 border border-slate-800">
+                                <canvas id="chart-force-distance" class="w-full h-72 block cursor-crosshair"></canvas>
+                            </div>
+                            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                                يوضح المنحنى أنه عند مضاعفة المسافة <span dir="ltr">(2r)</span> تنخفض القوة الكهربائية إلى الربع <span dir="ltr">(F/4)</span>، وعند تقليل المسافة للنصف تتضاعف القوة أربع مرات <span dir="ltr">(4F)</span>.
+                            </p>
+                        </div>
+
+                        <!-- الرسم الثاني: القوة مقابل الشحنة -->
+                        <div class="bg-white dark:bg-navy-850 rounded-2xl p-5 border border-slate-200 dark:border-gold-500/20 shadow-sm space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="text-base font-extrabold text-navy-900 dark:text-gold-400">2. القوة (F) مقابل مقدار الشحنة</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">علاقة التناسب الطردي الخطي (<span dir="ltr">F ∝ |q|</span>)</p>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <button id="chart2-sel-q1" onclick="setChart2Target('q1')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-gold-500 text-navy-950">متغير q₁</button>
+                                    <button id="chart2-sel-q2" onclick="setChart2Target('q2')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-200 dark:bg-navy-800 text-slate-700 dark:text-slate-300">متغير q₂</button>
+                                </div>
+                            </div>
+                            <div class="relative rounded-xl overflow-hidden bg-navy-950 border border-slate-800">
+                                <canvas id="chart-force-charge" class="w-full h-72 block cursor-crosshair"></canvas>
+                            </div>
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-slate-600 dark:text-slate-300">تتناسب القوة طردياً مع مقدار الشحنة عند ثبات المسافة والشحنة الأخرى.</span>
+                                <span id="chart2-hover-info" dir="ltr" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-500 font-mono font-bold">
+                                    q = 3.0 μC | F = 0.51 N
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- 5. مختبر التجارب الجاهزة (EXPERIMENTS)     -->
+                <!-- ========================================== -->
+                <section id="page-experiments" class="page-section hidden space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-black text-navy-900 dark:text-gold-400">🧪 مختبر التجارب الفيزيائية الجاهزة</h2>
+                        <p class="text-xs md:text-sm text-slate-600 dark:text-slate-400 mt-1">8 تجارب علمية مصممة للتحقق العملي من جميع خصائص قانون كولوم، اضغط "تشغيل التجربة" لنقلها مباشرة للمحاكاة والحاسبة</p>
+                    </div>
+
+                    <div id="experiments-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <!-- يتم توليد البطاقات ديناميكياً عبر JS -->
+                    </div>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- 6. سجل التجارب المحفوظة (HISTORY)          -->
+                <!-- ========================================== -->
+                <section id="page-history" class="page-section hidden space-y-6">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-black text-navy-900 dark:text-gold-400">🗂️ سجل التجارب المخبرية والتقارير</h2>
+                            <p class="text-xs md:text-sm text-slate-600 dark:text-slate-400 mt-1">إدارة التجارب المحفوظة، مقارنة النتائج، تصدير CSV، وطباعة التقرير العلمي</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="compareSelectedLogs()" class="px-3.5 py-2 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 text-xs font-bold hover:bg-sky-500/25 transition">
+                                ⚖️ مقارنة المحدد (<span id="selected-compare-count">0</span>)
+                            </button>
+                            <button onclick="exportLogsCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-bold hover:bg-emerald-500/25 transition">
+                                📥 تصدير CSV
+                            </button>
+                            <button onclick="printFullReport()" class="px-3.5 py-2 rounded-xl bg-gold-500 text-navy-950 text-xs font-extrabold hover:bg-gold-400 transition">
+                                🖨️ طباعة التقرير
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- لوحة المقارنة الذكية -->
+                    <div id="comparison-panel" class="hidden bg-white dark:bg-navy-850 rounded-2xl p-5 border-2 border-sky-500/40 shadow-lg space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-base font-extrabold text-sky-600 dark:text-sky-400">⚖️ جدول المقارنة التحليلية بين التجارب المحددة</h3>
+                            <button onclick="document.getElementById('comparison-panel').classList.add('hidden')" class="text-xs px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-navy-800 font-bold">إغلاق</button>
+                        </div>
+                        <div class="overflow-x-auto" id="comparison-table-wrapper"></div>
+                    </div>
+
+                    <!-- منطقة الطباعة والتقرير -->
+                    <div id="print-report-area" class="bg-white dark:bg-navy-850 rounded-2xl p-5 border border-slate-200 dark:border-gold-500/20 shadow-sm overflow-x-auto">
+                        <div class="hidden print:block mb-6 border-b-2 border-black pb-4">
+                            <h1 class="text-2xl font-black">تقرير مختبر قانون كولوم | COULOMB LAB</h1>
+                            <p class="text-sm mt-1">سجل التجارب الفيزيائية والقياسات الكهروستاتيكية</p>
+                            <p class="text-xs mt-2">عمل الطالبة: أشجان وليد | المدرسة: ثانوية الولامين | معلمة المادة: نوضاء الشهراني</p>
+                        </div>
+
+                        <table class="w-full text-right border-collapse text-xs md:text-sm">
+                            <thead>
+                                <tr class="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-gold-400">
+                                    <th class="py-3 px-2 no-print">تحديد</th>
+                                    <th class="py-3 px-2">#</th>
+                                    <th class="py-3 px-2">التاريخ والوقت</th>
+                                    <th class="py-3 px-2">q₁</th>
+                                    <th class="py-3 px-2">q₂</th>
+                                    <th class="py-3 px-2">المسافة r</th>
+                                    <th class="py-3 px-2">القوة F (N)</th>
+                                    <th class="py-3 px-2">نوع القوة</th>
+                                    <th class="py-3 px-2">الملاحظات</th>
+                                    <th class="py-3 px-2 no-print">إجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-table-body" class="divide-y divide-slate-200 dark:divide-slate-800">
+                                <!-- صفوف السجل -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- 7. المكتبة التعليمية (EDUCATIONAL LIBRARY)  -->
+                <!-- ========================================== -->
+                <section id="page-library" class="page-section hidden space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-black text-navy-900 dark:text-gold-400">📚 المكتبة التعليمية الشاملة لقانون كولوم</h2>
+                        <p class="text-xs md:text-sm text-slate-600 dark:text-slate-400 mt-1">مرجع علمي متكامل يغطي الأسس النظرية والتاريخية والتطبيقات الحياتية والأمثلة المحلولة</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5" id="library-content">
+                        <!-- بطاقة 1: تعريف قانون كولوم -->
+                        <div class="bg-white dark:bg-navy-850 rounded-2xl p-6 border border-slate-200 dark:border-gold-500/20 space-y-3">
+                            <h3 class="text-base font-extrabold text-navy-900 dark:text-gold-400">1. تعريف قانون كولوم</h3>
+                            <p class="text-xs md:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                ينص قانون كولوم على أن مقدار القوة الكهربائية المتبادلة (تجاذب أو تنافر) بين شحنتين نقطيتين ساكنتين يتناسب طردياً مع حاصل ضرب مقداري الشحنتين، وعكسياً مع مربع المسافة الفاصلة بين مركزيهما، وتعمل هذه القوة على امتداد الخط الواصل بين الشحنتين.
+                            </p>
+                            <div dir="ltr" class="p-3 rounded-xl bg-slate-100 dark:bg-navy-900 text-center font-mono font-bold text-gold-600 dark:text-gold-400">
+                                F = k · |q₁ · q₂| / r²
+                            </div>
+                        </div>
+
+                        <!-- بطاقة 2: العالم شارل أوغستان دي كولوم -->
+                        <div class="bg-white dark:bg-navy-850 rounded-2xl p-6 border border-slate-200 dark:border-gold-500/20 space-y-3">
+                            <h3 class="text-base font-extrabold text-navy-900 dark:text-gold-400">2. العالم شارل أوغستان دي كولوم وميزان اللي</h3>
+                            <p class="text-xs md:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                صاغ الفيزيائي الفرنسي <strong>شارل أوغستان دي كولوم (1736–1806م)</strong> هذا القانون عام 1785م بعد سلسلة من التجارب الدقيقة باستخدام جهاز حساس ابتكره يُسمى <strong>«ميزان اللي» (Torsion Balance)</strong>، حيث استطاع قياس قوى التنافر والتجاذب الدقيقة جداً بين كرتين مشحونتين بدقة مذهلة، وتكريماً له سُميت وحدة الشحنة الكهربائية في النظام الدولي باسم <strong>الكولوم (C)</strong>.
+                            </p>
+                        </div>
+
+                        <!-- بطاقة 3: الشحنة الكهربائية وأنواعها -->
+                        <div class="bg-white dark:bg-navy-850 rounded-2xl p-6 border border-slate-200 dark:border-gold-500/20 space-y-3">
+                            <h3 class="text-base font-extrabold text-navy-900 dark:text-gold-400">3. الشحنة الكهربائية وأنواعها وتكميمها</h3>
+                            <ul class="text-xs md:text-sm text-slate-600 dark:text-slate-300 space-y-2 leading-relaxed">
+                                <li>• <strong>الشحنة الموجبة (+):</strong> تنشأ عن فقد الذرة للإلكترونات (مثل البروتونات).</li>
+                                <li>• <strong>الشحنة السالبة (-):</strong> تنشأ عن اكتساب الذرة للإلكترونات (مثل الإلكترونات).</li>
+                                <li>• <strong>تكميم الشحنة:</strong> أي شحنة في الطبيعة هي مضاعف صحيح لشحنة الإلكترون الأساسية <span dir="ltr">(q = n · e)</span> حيث <span dir="ltr">e = 1.602 × 10⁻¹⁹ C</span>، والشحنة محفوظة لا تفنى ولا تُستحدث.</li>
+                            </ul>
+                        </div>
+
+                        <!-- بطاقة 4: ثابت كولوم والعوامل المؤثرة -->
+                        <div class="bg-white dark:bg-navy-850 rounded-2xl p-6 border border-slate-200 dark:border-gold-500/20 space-y-3">
+                            <h3 class="text-base font-extrabold text-navy-900 dark:text-gold-400">4. ثابت كولوم والعوامل المؤثرة في القوة</h3>
+                            <p class="text-xs md:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                يعتمد ثابت كولوم على نوع الوسط الفاصل بين الشحنتين، ويُعطى في الفراغ بالعلاقة <span dir="ltr">k = 1 / (4πε₀) ≈ 8.98755 × 10⁹ N·m²/C²</span> حيث <span dir="ltr">ε₀</span> سماحية الفراغ. وتعتمد القوة الكهربائية على ثلاثة عوامل: مقدار الشحنتين (تناسب طردي)، مربع المسافة بينهما (تناسب عكسي)، ونوع الوسط العازل.
+                            </p>
+                        </div>
+
+                        <!-- بطاقة 5: المجال الكهربائي ومبدأ التراكب -->
+                        <div class="bg-white dark:bg-navy-850 rounded-2xl p-6 border border-slate-200 dark:border-gold-500/20 space-y-3">
+                            <h3 class="text-base font-extrabold text-navy-900 dark:text-gold-400">5. المجال الكهربائي ومبدأ التراكب</h3>
+                            <p class="text-xs md:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                <strong>المجال الكهربائي (E):</strong> هو الحيز المحيط بالشحنة وتظهر فيه آثارها الكهربائية، ويُعرّف بأنه القوة المؤثرة على وحدة الشحنات الموجبة <span dir="ltr">(E = F/q₀ = k·|q|/r²)</span>. تخرج خطوطه من الشحنة الموجبة وتدخل إلى السالبة.<br>
+                                <strong>مبدأ التراكب:</strong> القوة المحصلة على أي شحنة تساوي الجمع الاتجاهي للقوى الفردية المؤثرة عليها من جميع الشحنات الأخرى.
+                            </p>
+                        </div>
+
+                        <!-- بطاقة 6: التطبيقات الحياتية -->
+                        <div class="bg-white dark:bg-navy-850 rounded-2xl p-6 border border-slate-200 dark:border-gold-500/20 space-y-3">
+                            <h3 class="text-base font-extrabold text-navy-900 dark:text-gold-400">6. التطبيقات الحياتية والتقنية</h3>
+                            <ul class="text-xs md:text-sm text-slate-600 dark:text-slate-300 space-y-1.5 leading-relaxed">
+                                <li>• <strong>آلات التصوير والطابعات الليزرية:</strong> جذب جزيئات الحبر المشحونة إلى الورق بدقة عالية.</li>
+                                <li>• <strong>المرسبات الكهروستاتيكية:</strong> تنقية دخان المصانع من السخام والملوثات بشحنها وجذبها لألواح مجمعة.</li>
+                                <li>• <strong>الطلاء الكهروستاتيكي للسيارات:</strong> شحن رذاذ الطلاء وجسم السيارة بشحنتين مختلفتين لتوزيع متجانس وتقليل الهدر.</li>
+                                <li>• <strong>تفسير ظاهرة البرق والصواعق:</strong> التفريغ الكهربائي الهائل بين السحب المشحونة والأرض.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- أمثلة محلولة بخطوات واضحة -->
+                    <div class="bg-white dark:bg-navy-850 rounded-2xl p-6 border border-slate-200 dark:border-gold-500/20 space-y-4">
+                        <h3 class="text-lg font-extrabold text-navy-900 dark:text-gold-400">✍️ أمثلة حسابية محلولة</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs md:text-sm">
+                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-900/80 border border-slate-200 dark:border-slate-800 space-y-2">
+                                <h4 class="font-bold text-gold-600 dark:text-gold-400">مثال (1): حساب قوة التجاذب</h4>
+                                <p>شحنتان نقطيتان <span dir="ltr">q₁ = +3 μC</span> و <span dir="ltr">q₂ = -3 μC</span> تفصلهما مسافة <span dir="ltr">0.4 m</span> في الهواء. احسب القوة المتبادلة وحدد نوعها.</p>
+                                <div dir="ltr" class="font-mono text-xs bg-white dark:bg-navy-950 p-3 rounded-lg border border-slate-200 dark:border-slate-800 space-y-1">
+                                    <div>q₁ = 3 × 10⁻⁶ C , q₂ = -3 × 10⁻⁶ C , r = 0.4 m</div>
+                                    <div>F = (8.98755 × 10⁹) × |3×10⁻⁶ × -3×10⁻⁶| / (0.4)²</div>
+                                    <div>F = (8.98755 × 10⁹ × 9 × 10⁻¹²) / 0.16 = 0.5055 N</div>
+                                </div>
+                                <p class="font-bold text-sky-500">النتيجة: قوة تجاذب مقدارها 0.5055 N.</p>
+                            </div>
+
+                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-navy-900/80 border border-slate-200 dark:border-slate-800 space-y-2">
+                                <h4 class="font-bold text-gold-600 dark:text-gold-400">مثال (2): أثر تغيير المسافة</h4>
+                                <p>إذا كانت قوة التنافر بين شحنتين <span dir="ltr">16 N</span> عندما كانت المسافة بينهما <span dir="ltr">2 cm</span>، فكم تصبح القوة إذا زادت المسافة إلى <span dir="ltr">4 cm</span>؟</p>
+                                <div dir="ltr" class="font-mono text-xs bg-white dark:bg-navy-950 p-3 rounded-lg border border-slate-200 dark:border-slate-800 space-y-1">
+                                    <div>r₂ = 2 r₁  ⟹  F₂ = F₁ / (2)² = F₁ / 4</div>
+                                    <div>F₂ = 16 / 4 = 4 N</div>
+                                </div>
+                                <p class="font-bold text-emerald-500">النتيجة: تقل القوة إلى الربع وتصبح 4 N.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- 8. الاختبارات التقييمية (QUIZ)             -->
+                <!-- ========================================== -->
+                <section id="page-quiz" class="page-section hidden space-y-6">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-black text-navy-900 dark:text-gold-400">🎯 الاختبار التفاعلي الشامل لقانون كولوم</h2>
+                            <p class="text-xs md:text-sm text-slate-600 dark:text-slate-400 mt-1">أجب عن الأسئلة التالية للحصول على تصحيح فوري وتفسير علمي وتقييم لمستوى إتقانك</p>
+                        </div>
+                        <button onclick="resetQuiz()" class="px-4 py-2 rounded-xl bg-gold-500 text-navy-950 text-xs font-extrabold hover:bg-gold-400 transition self-start">
+                            🔄 إعادة الاختبار من جديد
+                        </button>
+                    </div>
+
+                    <!-- شريط النتيجة الحية -->
+                    <div class="bg-white dark:bg-navy-850 rounded-2xl p-4 border border-slate-200 dark:border-gold-500/20 flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex items-center gap-4">
+                            <span class="text-sm font-bold">النتيجة الحالية:</span>
+                            <span id="quiz-score-badge" class="px-3.5 py-1.5 rounded-xl bg-gold-500/20 text-gold-600 dark:text-gold-400 font-black text-sm">0 / 8</span>
+                        </div>
+                        <div id="quiz-performance-label" class="text-xs md:text-sm font-bold text-slate-500 dark:text-slate-300">
+                            ابدأ بالإجابة على الأسئلة لتقييم مستواك العلمي
+                        </div>
+                    </div>
+
+                    <!-- حاوية الأسئلة -->
+                    <div id="quiz-questions-container" class="space-y-4">
+                        <!-- يتم توليد الأسئلة عبر JS -->
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- ========================================== -->
+            <!-- تذييل الصفحة (FOOTER) المطلوب بدقة         -->
+            <!-- ========================================== -->
+            <footer class="mt-12 border-t border-slate-200 dark:border-gold-500/20 bg-white dark:bg-navy-950 py-6 px-4 text-center">
+                <div class="max-w-4xl mx-auto space-y-2">
+                    <div class="inline-flex items-center gap-2 text-xs font-bold text-gold-600 dark:text-gold-400 mb-1">
+                        <span>⚡</span>
+                        <span>مختبر قانون كولوم | COULOMB LAB</span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-6 text-sm font-extrabold text-navy-900 dark:text-slate-100">
+                        <span>عمل الطالبة : <span class="text-gold-600 dark:text-gold-400">أشجان وليد</span></span>
+                        <span class="hidden sm:inline text-slate-400">|</span>
+                        <span>المدرسة : <span class="text-gold-600 dark:text-gold-400">ثانوية الولامين</span></span>
+                        <span class="hidden sm:inline text-slate-400">|</span>
+                        <span>معلمة المادة : <span class="text-gold-600 dark:text-gold-400">نوضاء الشهراني</span></span>
+                    </div>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- المنطق البرمجي الكامل للتطبيق (Physics Engine, Canvas, UI, Storage, Audio) -->
+    <!-- ========================================================================= -->
+    <script>
+        // ==========================================
+        // 1. الثوابت الفيزيائية والحالة العامة للتطبيق
+        // ==========================================
+        const K_EXACT = 8.9875517923e9;
+        const K_APPROX = 9e9;
+
+        const AppState = {
+            currentPage: 'home',
+            soundEnabled: true,
+            kValue: K_EXACT,
+            // القيم الافتراضية القياسية (q1 = +3 μC, q2 = -3 μC, r = 0.4 m)
+            q1: 3e-6,        // بالكولوم C
+            q2: -3e-6,       // بالكولوم C
+            r: 0.4,          // بالمتر m
+            force: 0.505549788,
+            forceType: 'attraction', // 'attraction' | 'repulsion' | 'zero'
+            // حالة المحاكاة (2 charges)
+            simMode: 'two',
+            showFieldLines: true,
+            showGrid: true,
+            // إحداثيات الشحنتين بالمتر داخل فضاء المحاكاة (المركز 0,0)
+            c1Pos: { x: -0.2, y: 0 },
+            c2Pos: { x: 0.2, y: 0 },
+            draggingCharge: null,
+            // حالة تعدد الشحنات (Multi-charge)
+            multiShowField: true,
+            multiCharges: [
+                { id: 1, q: 4e-6, x: -0.25, y: 0.12 },
+                { id: 2, q: -4e-6, x: 0.25, y: 0.12 },
+                { id: 3, q: 3e-6, x: 0.0, y: -0.2 }
+            ],
+            probePos: { x: 0.0, y: 0.05 },
+            draggingMultiItem: null,
+            // الرسوم البيانية
+            chart2Target: 'q1',
+            // سجل التجارب
+            logs: [],
+            selectedLogIds: new Set()
+        };
+
+        // ==========================================
+        // 2. نظام الصوت التفاعلي اللطيف (Web Audio API)
+        // ==========================================
+        let audioCtx = null;
+        function playTone(freq = 520, duration = 0.07, type = 'sine') {
+            if (!AppState.soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            AppState.soundEnabled = !AppState.soundEnabled;
+            const icon = AppState.soundEnabled ? '🔊' : '🔇';
+            document.getElementById('sound-toggle-btn').textContent = icon;
+            document.getElementById('sound-btn-mobile').textContent = icon;
+            if (AppState.soundEnabled) playTone(600, 0.08);
+            showToast(AppState.soundEnabled ? 'تم تفعيل المؤثرات الصوتية' : 'تم كتم الصوت', 'info');
+        }
+
+        // ==========================================
+        // 3. نظام الإشعارات والرسائل المخصصة
+        // ==========================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-400',
+                error: 'bg-red-600 text-white border-red-400',
+                info: 'bg-navy-800 text-gold-300 border-gold-500/40'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs font-bold flex items-center justify-between gap-3 transition-all duration-300 transform translate-y-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="opacity-75 hover:opacity-100">✕</button>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function customConfirm(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const close = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+            document.getElementById('confirm-cancel').onclick = close;
+            document.getElementById('confirm-ok').onclick = () => {
+                close();
+                onConfirm();
+            };
+        }
+
+        // ==========================================
+        // 4. إدارة المظهر (الداكن / الفاتح) والتنقل
+        // ==========================================
+        function initTheme() {
+            const savedTheme = localStorage.getItem('coulomb_lab_theme') || 'dark';
+            applyTheme(savedTheme);
+        }
+
+        function applyTheme(theme) {
+            const html = document.documentElement;
+            const icon = theme === 'dark' ? '☀️' : '🌙';
+            const label = theme === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي';
+            if (theme === 'dark') {
+                html.classList.add('dark');
+            } else {
+                html.classList.remove('dark');
+            }
+            document.getElementById('theme-icon').textContent = icon;
+            document.getElementById('theme-label').textContent = label;
+            document.getElementById('theme-btn-mobile').textContent = icon;
+            localStorage.setItem('coulomb_lab_theme', theme);
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.contains('dark');
+            applyTheme(isDark ? 'light' : 'dark');
+            playTone(480, 0.06);
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            const isClosed = sidebar.classList.contains('translate-x-full');
+            if (isClosed) {
+                sidebar.classList.remove('translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        function navigateTo(pageId) {
+            AppState.currentPage = pageId;
+            playTone(540, 0.05);
+
+            // إخفاء جميع الأقسام وإظهار المطلوب
+            document.querySelectorAll('.page-section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById(`page-${pageId}`);
+            if (target) target.classList.remove('hidden');
+
+            // تحديث حالة أزرار التنقل
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                if (btn.dataset.page === pageId) {
+                    btn.className = 'nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-extrabold transition-all bg-gold-500/15 text-navy-900 dark:text-gold-400 border border-gold-500/30';
+                } else {
+                    btn.className = 'nav-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-850 transition-all';
+                }
+            });
+
+            // إغلاق القائمة الجانبية في الجوال
+            if (window.innerWidth < 1024) {
+                document.getElementById('sidebar').classList.add('translate-x-full');
+                document.getElementById('sidebar-backdrop').classList.add('hidden');
+            }
+
+            // تحديث اللوحات الخاصة بالقسم المفتوح
+            if (pageId === 'simulation') {
+                resizeSimCanvases();
+                drawTwoChargeSimulation();
+                drawMultiChargeSimulation();
+            } else if (pageId === 'charts') {
+                drawAllCharts();
+            } else if (pageId === 'home') {
+                updateHomeStats();
+            } else if (pageId === 'history') {
+                renderHistoryTable();
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ==========================================
+        // 5. المحرك الفيزيائي الدقيق لقانون كولوم
+        // ==========================================
+        function computeCoulombForce(q1, q2, r, k = AppState.kValue) {
+            if (r <= 0 || isNaN(r) || isNaN(q1) || isNaN(q2)) return null;
+            const magnitude = (k * Math.abs(q1 * q2)) / (r * r);
+            let type = 'zero';
+            if (q1 === 0 || q2 === 0 || magnitude === 0) {
+                type = 'zero';
+            } else if ((q1 > 0 && q2 > 0) || (q1 < 0 && q2 < 0)) {
+                type = 'repulsion';
+            } else {
+                type = 'attraction';
+            }
+            return { magnitude, type };
+        }
+
+        function formatForce(val) {
+            if (val === 0) return '0.0000 N';
+            if (val >= 0.001 && val < 10000) return `${val.toFixed(4)} N`;
+            return `${val.toExponential(4)} N`;
+        }
+
+        function formatScientific(val) {
+            if (val === 0) return '0';
+            const exp = Math.floor(Math.log10(Math.abs(val)));
+            const mantissa = val / Math.pow(10, exp);
+            return `${mantissa.toFixed(4)} × 10^${exp}`;
+        }
+
+        // ==========================================
+        // 6. الحاسبة العلمية والتزامن مع المحاكاة
+        // ==========================================
+        function runCalculator(notify = false) {
+            const errBox = document.getElementById('calc-error-box');
+            errBox.classList.add('hidden');
+
+            const rawQ1 = document.getElementById('calc-q1').value.trim();
+            const rawQ2 = document.getElementById('calc-q2').value.trim();
+            const rawR = document.getElementById('calc-r').value.trim();
+
+            if (rawQ1 === '' || rawQ2 === '' || rawR === '') {
+                errBox.textContent = '⚠️ خطأ في الإدخال: يرجى تعبئة جميع الحقول الرقمية (q₁, q₂, r) قبل الحساب.';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            const numQ1 = parseFloat(rawQ1);
+            const numQ2 = parseFloat(rawQ2);
+            const numR = parseFloat(rawR);
+
+            if (isNaN(numQ1) || isNaN(numQ2) || isNaN(numR)) {
+                errBox.textContent = '⚠️ خطأ في الإدخال: القيم المدخلة يجب أن تكون أرقاماً صالحة.';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            if (numR <= 0) {
+                errBox.textContent = '⚠️ خطأ فيزيائي: المسافة (r) يجب أن تكون أكبر من الصفر لتجنب القسمة على صفر.';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            const unitQ1 = parseFloat(document.getElementById('calc-q1-unit').value);
+            const unitQ2 = parseFloat(document.getElementById('calc-q2-unit').value);
+            const unitR = parseFloat(document.getElementById('calc-r-unit').value);
+            const kVal = parseFloat(document.getElementById('calc-k').value);
+
+            const q1SI = numQ1 * unitQ1;
+            const q2SI = numQ2 * unitQ2;
+            const rSI = numR * unitR;
+
+            const result = computeCoulombForce(q1SI, q2SI, rSI, kVal);
+            if (!result) return;
+
+            // تحديث الحالة العامة
+            AppState.q1 = q1SI;
+            AppState.q2 = q2SI;
+            AppState.r = rSI;
+            AppState.kValue = kVal;
+            AppState.force = result.magnitude;
+            AppState.forceType = result.type;
+
+            // تحديث مواضع الشحنات في المحاكاة لتطابق المسافة r
+            const halfR = Math.min(rSI / 2, 0.45);
+            AppState.c1Pos = { x: -halfR, y: 0 };
+            AppState.c2Pos = { x: halfR, y: 0 };
+            syncSlidersFromState();
+
+            // تحديث واجهة نتائج الحاسبة
+            document.getElementById('res-force-main').textContent = formatForce(result.magnitude);
+            document.getElementById('res-force-sci').textContent = `${formatScientific(result.magnitude)} N`;
+
+            const badge = document.getElementById('res-force-badge');
+            const expEl = document.getElementById('res-explanation');
+
+            if (result.type === 'attraction') {
+                badge.className = 'px-4 py-2.5 rounded-2xl bg-sky-500/20 border border-sky-400/40 text-sky-300 font-extrabold text-sm flex items-center gap-2';
+                badge.innerHTML = '<span>🧲</span><span>قوة تجاذب (Attraction)</span>';
+                expEl.textContent = `بما أن الشحنتين مختلفتان في الإشارة (إحداهما موجبة والأخرى سالبة)، تنشأ بينهما قوة تجاذب كهروستاتيكية مقدارها ${formatForce(result.magnitude)} تؤثر على كل شحنة باتجاه الأخرى.`;
+            } else if (result.type === 'repulsion') {
+                badge.className = 'px-4 py-2.5 rounded-2xl bg-red-500/20 border border-red-400/40 text-red-300 font-extrabold text-sm flex items-center gap-2';
+                badge.innerHTML = '<span>⚡</span><span>قوة تنافر (Repulsion)</span>';
+                expEl.textContent = `بما أن الشحنتين متماثلتان في الإشارة (${q1SI > 0 ? 'موجبتان معاً' : 'سالبتان معاً'})، تنشأ بينهما قوة تنافر كهروستاتيكية مقدارها ${formatForce(result.magnitude)} تدفع كلاً منهما بعيداً عن الأخرى.`;
+            } else {
+                badge.className = 'px-4 py-2.5 rounded-2xl bg-slate-500/20 border border-slate-400/40 text-slate-300 font-extrabold text-sm flex items-center gap-2';
+                badge.innerHTML = '<span>⚖️</span><span>انعدام القوة (F = 0)</span>';
+                expEl.textContent = `بما أن مقدار إحدى الشحنتين يساوي صفراً (جسم متعادل كهربائياً)، فإن حاصل ضرب الشحنتين يساوي صفراً وبالتالي تنعدم القوة الكهروستاتيكية المتبادلة بينهما.`;
+            }
+
+            // خطوات تحويل الوحدات والتعويض
+            const u1Label = document.getElementById('calc-q1-unit').selectedOptions[0].text;
+            const u2Label = document.getElementById('calc-q2-unit').selectedOptions[0].text;
+            const urLabel = document.getElementById('calc-r-unit').selectedOptions[0].text;
+
+            document.getElementById('res-step-units').innerHTML = `
+                <div>q₁ = ${numQ1} ${u1Label} = ${q1SI.toExponential(4)} C</div>
+                <div>q₂ = ${numQ2} ${u2Label} = ${q2SI.toExponential(4)} C</div>
+                <div>r = ${numR} ${urLabel} = ${rSI.toFixed(4)} m</div>
+                <div>k = ${kVal.toExponential(6)} N·m²/C²</div>
+            `;
+
+            const prodAbs = Math.abs(q1SI * q2SI);
+            const rSq = rSI * rSI;
+            document.getElementById('res-step-sub').innerHTML = `
+                <div>F = (${kVal.toExponential(4)}) × |(${q1SI.toExponential(3)}) × (${q2SI.toExponential(3)})| / (${rSI.toFixed(4)})²</div>
+                <div>F = (${kVal.toExponential(4)}) × (${prodAbs.toExponential(4)}) / ${rSq.toExponential(4)}</div>
+                <div class="text-gold-600 dark:text-gold-400 font-bold">F = ${formatForce(result.magnitude)}</div>
+            `;
+
+            updateHomeStats();
+            if (notify) {
+                playTone(660, 0.08);
+                showToast('تم حساب القوة وتحديث المحاكاة والرسوم البيانية', 'success');
+            }
+        }
+
+        function resetCalculatorDefaults() {
+            document.getElementById('calc-q1').value = '3';
+            document.getElementById('calc-q1-unit').value = '1e-6';
+            document.getElementById('calc-q2').value = '-3';
+            document.getElementById('calc-q2-unit').value = '1e-6';
+            document.getElementById('calc-r').value = '0.4';
+            document.getElementById('calc-r-unit').value = '1';
+            document.getElementById('calc-k').value = '8987551792.3';
+            document.getElementById('calc-notes').value = '';
+            runCalculator(true);
+        }
+
+        function clearCalculatorFields() {
+            document.getElementById('calc-q1').value = '';
+            document.getElementById('calc-q2').value = '';
+            document.getElementById('calc-r').value = '';
+            document.getElementById('calc-notes').value = '';
+            document.getElementById('calc-error-box').classList.add('hidden');
+            showToast('تم مسح حقول الإدخال', 'info');
+        }
+
+        // ==========================================
+        // 7. المحاكاة البصرية (Canvas: الشحنتان + تعدد الشحنات)
+        // ==========================================
+        function switchSimMode(mode) {
+            AppState.simMode = mode;
+            const twoBtn = document.getElementById('sim-mode-two-btn');
+            const multiBtn = document.getElementById('sim-mode-multi-btn');
+            const twoCont = document.getElementById('sim-two-container');
+            const multiCont = document.getElementById('sim-multi-container');
+
+            if (mode === 'two') {
+                twoBtn.className = 'px-4 py-2 rounded-xl text-xs font-extrabold bg-gold-500 text-navy-950 shadow transition';
+                multiBtn.className = 'px-4 py-2 rounded-xl text-xs font-extrabold text-slate-600 dark:text-slate-300 transition';
+                twoCont.classList.remove('hidden');
+                multiCont.classList.add('hidden');
+                resizeSimCanvases();
+                drawTwoChargeSimulation();
+            } else {
+                multiBtn.className = 'px-4 py-2 rounded-xl text-xs font-extrabold bg-gold-500 text-navy-950 shadow transition';
+                twoBtn.className = 'px-4 py-2 rounded-xl text-xs font-extrabold text-slate-600 dark:text-slate-300 transition';
+                multiCont.classList.remove('hidden');
+                twoCont.classList.add('hidden');
+                resizeSimCanvases();
+                drawMultiChargeSimulation();
+            }
+        }
+
+        function resizeSimCanvases() {
+            ['sim-canvas', 'multi-canvas'].forEach(id => {
+                const canvas = document.getElementById(id);
+                if (!canvas) return;
+                const rect = canvas.getBoundingClientRect();
+                if (rect.width > 0 && rect.height > 0) {
+                    const dpr = window.devicePixelRatio || 1;
+                    canvas.width = rect.width * dpr;
+                    canvas.height = rect.height * dpr;
+                }
+            });
+        }
+
+        function toggleFieldLines() {
+            AppState.showFieldLines = !AppState.showFieldLines;
+            document.getElementById('btn-toggle-field').textContent = `🌐 خطوط المجال: ${AppState.showFieldLines ? 'مفعّلة' : 'مخفية'}`;
+            drawTwoChargeSimulation();
+        }
+
+        function toggleSimGrid() {
+            AppState.showGrid = !AppState.showGrid;
+            document.getElementById('btn-toggle-grid').textContent = `📏 الشبكة والمسطرة: ${AppState.showGrid ? 'مفعّلة' : 'مخفية'}`;
+            drawTwoChargeSimulation();
+        }
+
+        function setSimPreset(q1uC, q2uC, rMeters) {
+            document.getElementById('calc-q1').value = q1uC;
+            document.getElementById('calc-q1-unit').value = '1e-6';
+            document.getElementById('calc-q2').value = q2uC;
+            document.getElementById('calc-q2-unit').value = '1e-6';
+            document.getElementById('calc-r').value = rMeters;
+            document.getElementById('calc-r-unit').value = '1';
+            runCalculator(false);
+            drawTwoChargeSimulation();
+            playTone(580, 0.06);
+        }
+
+        function resetTwoChargeSim() {
+            setSimPreset(3, -3, 0.4);
+            showToast('تمت إعادة المحاكاة للوضع الافتراضي', 'info');
+        }
+
+        function syncSlidersFromState() {
+            const q1uC = Math.max(-10, Math.min(10, AppState.q1 * 1e6));
+            const q2uC = Math.max(-10, Math.min(10, AppState.q2 * 1e6));
+            document.getElementById('sim-q1-slider').value = q1uC;
+            document.getElementById('sim-q2-slider').value = q2uC;
+            document.getElementById('sim-q1-val-label').textContent = `${q1uC >= 0 ? '+' : ''}${q1uC.toFixed(1)} μC`;
+            document.getElementById('sim-q2-val-label').textContent = `${q2uC >= 0 ? '+' : ''}${q2uC.toFixed(1)} μC`;
+        }
+
+        function updateSimFromSliders() {
+            const q1uC = parseFloat(document.getElementById('sim-q1-slider').value);
+            const q2uC = parseFloat(document.getElementById('sim-q2-slider').value);
+            document.getElementById('sim-q1-val-label').textContent = `${q1uC >= 0 ? '+' : ''}${q1uC.toFixed(1)} μC`;
+            document.getElementById('sim-q2-val-label').textContent = `${q2uC >= 0 ? '+' : ''}${q2uC.toFixed(1)} μC`;
+
+            document.getElementById('calc-q1').value = q1uC;
+            document.getElementById('calc-q1-unit').value = '1e-6';
+            document.getElementById('calc-q2').value = q2uC;
+            document.getElementById('calc-q2-unit').value = '1e-6';
+
+            AppState.q1 = q1uC * 1e-6;
+            AppState.q2 = q2uC * 1e-6;
+            const res = computeCoulombForce(AppState.q1, AppState.q2, AppState.r);
+            if (res) {
+                AppState.force = res.magnitude;
+                AppState.forceType = res.type;
+            }
+            // تحديث الحاسبة بصمت
+            runCalculatorSilentlyFromSim();
+            drawTwoChargeSimulation();
+        }
+
+        function runCalculatorSilentlyFromSim() {
+            const res = computeCoulombForce(AppState.q1, AppState.q2, AppState.r);
+            if (!res) return;
+            AppState.force = res.magnitude;
+            AppState.forceType = res.type;
+            document.getElementById('res-force-main').textContent = formatForce(res.magnitude);
+            document.getElementById('res-force-sci').textContent = `${formatScientific(res.magnitude)} N`;
+            updateHomeStats();
+        }
+
+        // تحويل إحداثيات العالم (متر) إلى بكسل والعكس
+        function worldToCanvas(wx, wy, width, height) {
+            const scale = Math.min(width, height) * 0.95; // 1 متر ≈ scale بكسل
+            return {
+                x: width / 2 + wx * scale,
+                y: height / 2 - wy * scale,
+                scale
+            };
+        }
+
+        function canvasToWorld(cx, cy, width, height) {
+            const scale = Math.min(width, height) * 0.95;
+            return {
+                x: (cx - width / 2) / scale,
+                y: (height / 2 - cy) / scale
+            };
+        }
+
+        // رسم خطوط المجال الكهربائي الحقيقية بتكامل متجهات المجال (RK2)
+        function drawRealElectricFieldLines(ctx, charges, width, height) {
+            const activeCharges = charges.filter(c => Math.abs(c.q) > 1e-12);
+            if (activeCharges.length === 0) return;
+
+            const seedsPerCharge = activeCharges.length <= 2 ? 16 : 12;
+            const stepSize = 0.012; // بالمتر
+            const maxSteps = 140;
+
+            ctx.save();
+            ctx.lineWidth = 1.4;
+
+            activeCharges.forEach(src => {
+                const isPositive = src.q > 0;
+                const dirSign = isPositive ? 1 : -1;
+
+                for (let i = 0; i < seedsPerCharge; i++) {
+                    const angle = (2 * Math.PI * i) / seedsPerCharge;
+                    let wx = src.x + Math.cos(angle) * 0.025;
+                    let wy = src.y + Math.sin(angle) * 0.025;
+
+                    ctx.beginPath();
+                    const startPx = worldToCanvas(wx, wy, width, height);
+                    ctx.moveTo(startPx.x, startPx.y);
+
+                    let arrowDrawn = false;
+
+                    for (let step = 0; step < maxSteps; step++) {
+                        // حساب متجه المجال الكهربائي المحصل E = Σ k*q*r_hat/r^2
+                        let Ex = 0, Ey = 0;
+                        let hitSink = false;
+
+                        for (const ch of activeCharges) {
+                            const dx = wx - ch.x;
+                            const dy = wy - ch.y;
+                            const r2 = dx * dx + dy * dy;
+                            const r = Math.sqrt(r2);
+                            if (r < 0.022 && ch !== src) {
+                                hitSink = true;
+                                break;
+                            }
+                            if (r > 1e-5) {
+                                const eMag = (K_EXACT * ch.q) / (r2 * r);
+                                Ex += eMag * dx;
+                                Ey += eMag * dy;
+                            }
+                        }
+
+                        if (hitSink) break;
+                        const eNorm = Math.sqrt(Ex * Ex + Ey * Ey);
+                        if (eNorm < 1e-3) break;
+
+                        const vx = (Ex / eNorm) * dirSign;
+                        const vy = (Ey / eNorm) * dirSign;
+
+                        wx += vx * stepSize;
+                        wy += vy * stepSize;
+
+                        const px = worldToCanvas(wx, wy, width, height);
+                        if (px.x < -30 || px.x > width + 30 || px.y < -30 || px.y > height + 30) break;
+
+                        ctx.lineTo(px.x, px.y);
+
+                        // رسم سهم اتجاه المجال في منتصف الخط
+                        if (!arrowDrawn && step === 18) {
+                            arrowDrawn = true;
+                            const ang = Math.atan2(-vy * dirSign, vx * dirSign);
+                            drawSmallArrowHead(ctx, px.x, px.y, ang, 'rgba(216, 180, 90, 0.75)');
+                        }
+                    }
+
+                    ctx.strokeStyle = isPositive ? 'rgba(239, 68, 68, 0.35)' : 'rgba(59, 130, 246, 0.35)';
+                    ctx.stroke();
+                }
+            });
+
+            ctx.restore();
+        }
+
+        function drawSmallArrowHead(ctx, x, y, angle, color) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(5, 0);
+            ctx.lineTo(-4, -3.5);
+            ctx.lineTo(-4, 3.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawForceVectorArrow(ctx, x1, y1, x2, y2, color, label) {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const len = Math.sqrt(dx * dx + dy * dy);
+            if (len < 5) return;
+
+            const angle = Math.atan2(dy, dx);
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = 3.5;
+            ctx.lineCap = 'round';
+
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            // رأس السهم
+            ctx.translate(x2, y2);
+            ctx.rotate(angle);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-12, -6);
+            ctx.lineTo(-12, 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            if (label) {
+                ctx.save();
+                ctx.fillStyle = color;
+                ctx.font = 'bold 12px Cairo';
+                ctx.fillText(label, x2 + (dx >= 0 ? 8 : -55), y2 - 8);
+                ctx.restore();
+            }
+        }
+
+        function drawTwoChargeSimulation() {
+            const canvas = document.getElementById('sim-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const dpr = window.devicePixelRatio || 1;
+            const width = canvas.width / dpr;
+            const height = canvas.height / dpr;
+            if (width <= 0 || height <= 0) return;
+
+            ctx.save();
+            ctx.scale(dpr, dpr);
+
+            // خلفية داكنة علمية
+            ctx.fillStyle = '#09101A';
+            ctx.fillRect(0, 0, width, height);
+
+            // رسم الشبكة والمسطرة
+            if (AppState.showGrid) {
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+                ctx.lineWidth = 1;
+                const gridStep = 40;
+                for (let x = 0; x < width; x += gridStep) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+                }
+                for (let y = 0; y < height; y += gridStep) {
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+                }
+            }
+
+            const p1 = worldToCanvas(AppState.c1Pos.x, AppState.c1Pos.y, width, height);
+            const p2 = worldToCanvas(AppState.c2Pos.x, AppState.c2Pos.y, width, height);
+
+            // رسم خطوط المجال الكهربائي الحقيقية
+            if (AppState.showFieldLines) {
+                drawRealElectricFieldLines(ctx, [
+                    { x: AppState.c1Pos.x, y: AppState.c1Pos.y, q: AppState.q1 },
+                    { x: AppState.c2Pos.x, y: AppState.c2Pos.y, q: AppState.q2 }
+                ], width, height);
+            }
+
+            // رسم خط المسافة المتقطع بين مركزي الشحنتين
+            ctx.save();
+            ctx.setLineDash([6, 6]);
+            ctx.strokeStyle = 'rgba(216, 180, 90, 0.65)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+            ctx.restore();
+
+            // عرض قيمة المسافة في منتصف الخط
+            const midX = (p1.x + p2.x) / 2;
+            const midY = (p1.y + p2.y) / 2;
+            ctx.fillStyle = 'rgba(16, 27, 43, 0.9)';
+            ctx.fillRect(midX - 42, midY - 24, 84, 20);
+            ctx.fillStyle = '#D8B45A';
+            ctx.font = 'bold 12px Cairo';
+            ctx.textAlign = 'center';
+            ctx.fillText(`r = ${AppState.r.toFixed(3)} m`, midX, midY - 10);
+
+            // رسم أسهم القوة المتبادلة
+            const dx = p2.x - p1.x;
+            const dy = p2.y - p1.y;
+            const distPx = Math.sqrt(dx * dx + dy * dy);
+
+            if (AppState.forceType !== 'zero' && distPx > 1) {
+                const ux = dx / distPx;
+                const uy = dy / distPx;
+                // طول السهم يتناسب لوغاريتمياً مع القوة ليكون واضحاً دائماً
+                const arrowLen = Math.min(130, Math.max(35, 35 + Math.log10(AppState.force * 100 + 1) * 45));
+                const dir = AppState.forceType === 'attraction' ? 1 : -1;
+
+                // سهم القوة على الشحنة 1
+                drawForceVectorArrow(ctx, p1.x, p1.y, p1.x + ux * arrowLen * dir, p1.y + uy * arrowLen * dir, '#FBBF24', 'F₁₂');
+                // سهم القوة على الشحنة 2
+                drawForceVectorArrow(ctx, p2.x, p2.y, p2.x - ux * arrowLen * dir, p2.y - uy * arrowLen * dir, '#FBBF24', 'F₂₁');
+            }
+
+            // رسم الشحنتين
+            drawChargeSphere(ctx, p1.x, p1.y, AppState.q1, 'q₁');
+            drawChargeSphere(ctx, p2.x, p2.y, AppState.q2, 'q₂');
+
+            // تحديث HUD
+            document.getElementById('sim-hud-r').textContent = `${AppState.r.toFixed(3)} m`;
+            document.getElementById('sim-hud-f').textContent = formatForce(AppState.force);
+            const typeMap = { attraction: 'قوة تجاذب', repulsion: 'قوة تنافر', zero: 'منعدمة (0)' };
+            document.getElementById('sim-hud-type').textContent = typeMap[AppState.forceType];
+
+            ctx.restore();
+        }
+
+        function drawChargeSphere(ctx, x, y, qVal, name) {
+            const radius = 24;
+            let colorMain = '#64748B';
+            let glowColor = 'rgba(100, 116, 139, 0.4)';
+            let signChar = '0';
+
+            if (qVal > 0) {
+                colorMain = '#EF4444';
+                glowColor = 'rgba(239, 68, 68, 0.55)';
+                signChar = '+';
+            } else if (qVal < 0) {
+                colorMain = '#3B82F6';
+                glowColor = 'rgba(59, 130, 246, 0.55)';
+                signChar = '−';
+            }
+
+            ctx.save();
+            // هالة مضيئة
+            const grad = ctx.createRadialGradient(x, y, 4, x, y, radius * 1.8);
+            grad.addColorStop(0, glowColor);
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(x, y, radius * 1.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // جسم الشحنة
+            ctx.fillStyle = colorMain;
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.stroke();
+
+            // رمز الإشارة
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '900 22px Cairo';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(signChar, x, y + 1);
+
+            // التسمية والقيمة أسفل الشحنة
+            const uC = (qVal * 1e6).toFixed(1);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 12px Cairo';
+            ctx.fillText(`${name}: ${qVal > 0 ? '+' : ''}${uC} μC`, x, y + radius + 18);
+            ctx.restore();
+        }
+
+        // تفاعل السحب بالماوس واللمس لمحاكاة الشحنتين
+        function setupTwoChargeDragEvents() {
+            const canvas = document.getElementById('sim-canvas');
+            if (!canvas) return;
+
+            const getPos = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return {
+                    x: clientX - rect.left,
+                    y: clientY - rect.top,
+                    w: rect.width,
+                    h: rect.height
+                };
+            };
+
+            const onDown = (e) => {
+                const pos = getPos(e);
+                const p1 = worldToCanvas(AppState.c1Pos.x, AppState.c1Pos.y, pos.w, pos.h);
+                const p2 = worldToCanvas(AppState.c2Pos.x, AppState.c2Pos.y, pos.w, pos.h);
+
+                if (Math.hypot(pos.x - p1.x, pos.y - p1.y) < 35) {
+                    AppState.draggingCharge = 'c1';
+                } else if (Math.hypot(pos.x - p2.x, pos.y - p2.y) < 35) {
+                    AppState.draggingCharge = 'c2';
+                }
+            };
+
+            const onMove = (e) => {
+                if (!AppState.draggingCharge) return;
+                if (e.cancelable) e.preventDefault();
+                const pos = getPos(e);
+                const wPos = canvasToWorld(pos.x, pos.y, pos.w, pos.h);
+
+                // تقييد الحركة داخل حدود اللوحة
+                wPos.x = Math.max(-0.48, Math.min(0.48, wPos.x));
+                wPos.y = Math.max(-0.38, Math.min(0.38, wPos.y));
+
+                if (AppState.draggingCharge === 'c1') {
+                    // منع التطابق التام
+                    if (Math.hypot(wPos.x - AppState.c2Pos.x, wPos.y - AppState.c2Pos.y) > 0.04) {
+                        AppState.c1Pos = wPos;
+                    }
+                } else {
+                    if (Math.hypot(wPos.x - AppState.c1Pos.x, wPos.y - AppState.c1Pos.y) > 0.04) {
+                        AppState.c2Pos = wPos;
+                    }
+                }
+
+                // تحديث المسافة r والحاسبة
+                const newR = Math.hypot(AppState.c2Pos.x - AppState.c1Pos.x, AppState.c2Pos.y - AppState.c1Pos.y);
+                AppState.r = Math.max(0.04, newR);
+                document.getElementById('calc-r').value = AppState.r.toFixed(3);
+                document.getElementById('calc-r-unit').value = '1';
+
+                runCalculatorSilentlyFromSim();
+                drawTwoChargeSimulation();
+            };
+
+            const onUp = () => {
+                if (AppState.draggingCharge) {
+                    AppState.draggingCharge = null;
+                    runCalculator(false);
+                }
+            };
+
+            canvas.addEventListener('mousedown', onDown);
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+
+            canvas.addEventListener('touchstart', onDown, { passive: false });
+            window.addEventListener('touchmove', onMove, { passive: false });
+            window.addEventListener('touchend', onUp);
+        }
+
+        function toggleFullscreenSim() {
+            const wrapper = document.getElementById('sim-canvas-wrapper');
+            if (!document.fullscreenElement) {
+                wrapper.requestFullscreen().catch(() => {});
+            } else {
+                document.exitFullscreen().catch(() => {});
+            }
+            setTimeout(() => {
+                resizeSimCanvases();
+                drawTwoChargeSimulation();
+            }, 200);
+        }
+
+        // ==========================================
+        // 8. الوضع المتقدم: تعدد الشحنات ومبدأ التراكب
+        // ==========================================
+        function addMultiCharge(qMicro) {
+            if (AppState.multiCharges.length >= 8) {
+                showToast('الحد الأقصى للشحنات في وضع التراكب هو 8 شحنات', 'error');
+                return;
+            }
+            const id = Date.now();
+            const offset = (AppState.multiCharges.length - 3) * 0.08;
+            AppState.multiCharges.push({
+                id,
+                q: qMicro * 1e-6,
+                x: Math.max(-0.4, Math.min(0.4, offset)),
+                y: (Math.random() - 0.5) * 0.25
+            });
+            playTone(620, 0.06);
+            drawMultiChargeSimulation();
+        }
+
+        function removeMultiCharge(id) {
+            if (AppState.multiCharges.length <= 1) {
+                showToast('يجب الإبقاء على شحنة واحدة على الأقل', 'error');
+                return;
+            }
+            AppState.multiCharges = AppState.multiCharges.filter(c => c.id !== id);
+            drawMultiChargeSimulation();
+        }
+
+        function updateMultiChargeValue(id, newMicro) {
+            const ch = AppState.multiCharges.find(c => c.id === id);
+            if (ch) {
+                ch.q = parseFloat(newMicro) * 1e-6;
+                drawMultiChargeSimulation();
+            }
+        }
+
+        function toggleMultiFieldLines() {
+            AppState.multiShowField = !AppState.multiShowField;
+            document.getElementById('btn-multi-field').textContent = `🌐 خطوط المجال: ${AppState.multiShowField ? 'مفعّلة' : 'مخفية'}`;
+            drawMultiChargeSimulation();
+        }
+
+        function resetMultiChargeSim() {
+            AppState.multiCharges = [
+                { id: 1, q: 4e-6, x: -0.25, y: 0.12 },
+                { id: 2, q: -4e-6, x: 0.25, y: 0.12 },
+                { id: 3, q: 3e-6, x: 0.0, y: -0.2 }
+            ];
+            AppState.probePos = { x: 0.0, y: 0.05 };
+            drawMultiChargeSimulation();
+        }
+
+        function drawMultiChargeSimulation() {
+            const canvas = document.getElementById('multi-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const dpr = window.devicePixelRatio || 1;
+            const width = canvas.width / dpr;
+            const height = canvas.height / dpr;
+            if (width <= 0 || height <= 0) return;
+
+            ctx.save();
+            ctx.scale(dpr, dpr);
+
+            ctx.fillStyle = '#09101A';
+            ctx.fillRect(0, 0, width, height);
+
+            // شبكة
+            ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < width; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke(); }
+            for (let y = 0; y < height; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); }
+
+            if (AppState.multiShowField) {
+                drawRealElectricFieldLines(ctx, AppState.multiCharges, width, height);
+            }
+
+            // حساب محصلة القوة المتجهة على كل شحنة وفق مبدأ التراكب
+            const resultsList = [];
+            AppState.multiCharges.forEach((target, idx) => {
+                let Fx = 0, Fy = 0;
+                AppState.multiCharges.forEach((other, jIdx) => {
+                    if (idx === jIdx) return;
+                    const dx = target.x - other.x;
+                    const dy = target.y - other.y;
+                    const r2 = dx * dx + dy * dy;
+                    const r = Math.sqrt(r2);
+                    if (r > 0.015) { // تجنب القسمة على صفر
+                        const fMag = (K_EXACT * target.q * other.q) / (r2 * r);
+                        Fx += fMag * dx;
+                        Fy += fMag * dy;
+                    }
+                });
+                const Fnet = Math.hypot(Fx, Fy);
+                const angleDeg = (Math.atan2(Fy, Fx) * 180) / Math.PI;
+                resultsList.push({ charge: target, index: idx + 1, Fx, Fy, Fnet, angleDeg });
+
+                const pos = worldToCanvas(target.x, target.y, width, height);
+                if (Fnet > 1e-6) {
+                    const arrowLen = Math.min(110, Math.max(28, 30 + Math.log10(Fnet * 100 + 1) * 40));
+                    const ux = Fx / Fnet;
+                    const uy = -Fy / Fnet; // عكس Y للرسم
+                    drawForceVectorArrow(ctx, pos.x, pos.y, pos.x + ux * arrowLen, pos.y + uy * arrowLen, '#34D399', `F${idx + 1}`);
+                }
+                drawChargeSphere(ctx, pos.x, pos.y, target.q, `q${idx + 1}`);
+            });
+
+            // حساب المجال الكهربائي المحصل عند نقطة الاختبار (Probe)
+            let Ex = 0, Ey = 0;
+            AppState.multiCharges.forEach(ch => {
+                const dx = AppState.probePos.x - ch.x;
+                const dy = AppState.probePos.y - ch.y;
+                const r2 = dx * dx + dy * dy;
+                const r = Math.sqrt(r2);
+                if (r > 0.015) {
+                    const eMag = (K_EXACT * ch.q) / (r2 * r);
+                    Ex += eMag * dx;
+                    Ey += eMag * dy;
+                }
+            });
+            const Enet = Math.hypot(Ex, Ey);
+            const Eang = (Math.atan2(Ey, Ex) * 180) / Math.PI;
+
+            // رسم نقطة الاختبار P ومتجه المجال عندها
+            const pPos = worldToCanvas(AppState.probePos.x, AppState.probePos.y, width, height);
+            if (Enet > 1) {
+                const eLen = Math.min(95, Math.max(25, Math.log10(Enet) * 12));
+                drawForceVectorArrow(ctx, pPos.x, pPos.y, pPos.x + (Ex / Enet) * eLen, pPos.y - (Ey / Enet) * eLen, '#FBBF24', 'E');
+            }
+            ctx.fillStyle = '#FBBF24';
+            ctx.beginPath();
+            ctx.arc(pPos.x, pPos.y, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#101B2B';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = '#FBBF24';
+            ctx.font = 'bold 12px Cairo';
+            ctx.fillText('P (اختبار)', pPos.x, pPos.y - 14);
+
+            // تحديث لوحة قراءات نقطة الاختبار
+            document.getElementById('multi-probe-e').textContent = `E = ${formatScientific(Enet)} N/C`;
+            document.getElementById('multi-probe-ex').textContent = `Ex: ${Ex.toExponential(1)}`;
+            document.getElementById('multi-probe-ey').textContent = `Ey: ${Ey.toExponential(1)}`;
+            document.getElementById('multi-probe-ang').textContent = `θ: ${Eang.toFixed(1)}°`;
+
+            // تحديث قائمة الشحنات
+            renderMultiChargesList(resultsList);
+            ctx.restore();
+        }
+
+        function renderMultiChargesList(resultsList) {
+            const container = document.getElementById('multi-charges-list');
+            container.innerHTML = resultsList.map(item => {
+                const uC = (item.charge.q * 1e6).toFixed(1);
+                return `
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-navy-900 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+                        <div class="flex items-center justify-between">
+                            <span class="font-extrabold ${item.charge.q >= 0 ? 'text-red-500' : 'text-blue-500'}">الشحنة q${item.index} (${uC} μC)</span>
+                            <button onclick="removeMultiCharge(${item.charge.id})" class="text-red-400 hover:text-red-500 font-bold">حذف</button>
+                        </div>
+                        <input type="range" min="-10" max="10" step="0.5" value="${uC}" onchange="updateMultiChargeValue(${item.charge.id}, this.value)" class="w-full">
+                        <div dir="ltr" class="grid grid-cols-2 gap-1 font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                            <div>F_net = ${formatForce(item.Fnet)}</div>
+                            <div>θ = ${item.angleDeg.toFixed(1)}°</div>
+                            <div>Fx = ${item.Fx.toFixed(3)} N</div>
+                            <div>Fy = ${item.Fy.toFixed(3)} N</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function setupMultiChargeDragEvents() {
+            const canvas = document.getElementById('multi-canvas');
+            if (!canvas) return;
+
+            const getPos = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: clientX - rect.left, y: clientY - rect.top, w: rect.width, h: rect.height };
+            };
+
+            const onDown = (e) => {
+                const pos = getPos(e);
+                const pProbe = worldToCanvas(AppState.probePos.x, AppState.probePos.y, pos.w, pos.h);
+                if (Math.hypot(pos.x - pProbe.x, pos.y - pProbe.y) < 25) {
+                    AppState.draggingMultiItem = { type: 'probe' };
+                    return;
+                }
+                for (const ch of AppState.multiCharges) {
+                    const pCh = worldToCanvas(ch.x, ch.y, pos.w, pos.h);
+                    if (Math.hypot(pos.x - pCh.x, pos.y - pCh.y) < 30) {
+                        AppState.draggingMultiItem = { type: 'charge', id: ch.id };
+                        return;
+                    }
+                }
+            };
+
+            const onMove = (e) => {
+                if (!AppState.draggingMultiItem) return;
+                if (e.cancelable) e.preventDefault();
+                const pos = getPos(e);
+                const wPos = canvasToWorld(pos.x, pos.y, pos.w, pos.h);
+                wPos.x = Math.max(-0.48, Math.min(0.48, wPos.x));
+                wPos.y = Math.max(-0.38, Math.min(0.38, wPos.y));
+
+                if (AppState.draggingMultiItem.type === 'probe') {
+                    AppState.probePos = wPos;
+                } else {
+                    const ch = AppState.multiCharges.find(c => c.id === AppState.draggingMultiItem.id);
+                    if (ch) {
+                        ch.x = wPos.x;
+                        ch.y = wPos.y;
+                    }
+                }
+                drawMultiChargeSimulation();
+            };
+
+            const onUp = () => { AppState.draggingMultiItem = null; };
+
+            canvas.addEventListener('mousedown', onDown);
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+            canvas.addEventListener('touchstart', onDown, { passive: false });
+            window.addEventListener('touchmove', onMove, { passive: false });
+            window.addEventListener('touchend', onUp);
+        }
+
+        // ==========================================
+        // 9. الرسوم البيانية التفاعلية (Canvas Charts)
+        // ==========================================
+        function setChart2Target(target) {
+            AppState.chart2Target = target;
+            document.getElementById('chart2-sel-q1').className = target === 'q1'
+                ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-gold-500 text-navy-950'
+                : 'px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-200 dark:bg-navy-800 text-slate-700 dark:text-slate-300';
+            document.getElementById('chart2-sel-q2').className = target === 'q2'
+                ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-gold-500 text-navy-950'
+                : 'px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-200 dark:bg-navy-800 text-slate-700 dark:text-slate-300';
+            drawForceChargeChart();
+        }
+
+        function drawAllCharts() {
+            drawForceDistanceChart();
+            drawForceChargeChart();
+        }
+
+        function drawForceDistanceChart(hoverR = null) {
+            const canvas = document.getElementById('chart-force-distance');
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            if (rect.width <= 0) return;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            const W = rect.width, H = rect.height;
+            const pad = { top: 25, right: 25, bottom: 40, left: 55 };
+            const plotW = W - pad.left - pad.right;
+            const plotH = H - pad.top - pad.bottom;
+
+            ctx.fillStyle = '#09101A';
+            ctx.fillRect(0, 0, W, H);
+
+            const rMin = 0.1, rMax = 1.0;
+            const prod = Math.abs(AppState.q1 * AppState.q2);
+            const maxF = Math.max(0.1, (AppState.kValue * prod) / (rMin * rMin));
+
+            // محاور
+            ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, pad.top);
+            ctx.lineTo(pad.left, H - pad.bottom);
+            ctx.lineTo(W - pad.right, H - pad.bottom);
+            ctx.stroke();
+
+            // تسميات المحاور
+            ctx.fillStyle = '#94A3B8';
+            ctx.font = 'bold 11px Cairo';
+            ctx.textAlign = 'center';
+            ctx.fillText('المسافة r (m)', pad.left + plotW / 2, H - 10);
+            ctx.save();
+            ctx.translate(16, pad.top + plotH / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText('القوة F (N)', 0, 0);
+            ctx.restore();
+
+            // رسم منحنى F(r)
+            ctx.strokeStyle = '#D8B45A';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            for (let i = 0; i <= 100; i++) {
+                const rVal = rMin + (i / 100) * (rMax - rMin);
+                const fVal = (AppState.kValue * prod) / (rVal * rVal);
+                const px = pad.left + ((rVal - rMin) / (rMax - rMin)) * plotW;
+                const py = H - pad.bottom - Math.min(1, fVal / maxF) * plotH;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+
+            // نقطة التشغيل الحالية
+            const curR = Math.max(rMin, Math.min(rMax, AppState.r));
+            const curF = (AppState.kValue * prod) / (curR * curR);
+            const curX = pad.left + ((curR - rMin) / (rMax - rMin)) * plotW;
+            const curY = H - pad.bottom - Math.min(1, curF / maxF) * plotH;
+
+            ctx.fillStyle = '#EF4444';
+            ctx.beginPath();
+            ctx.arc(curX, curY, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // نقطة التمرير (Hover)
+            const activeR = hoverR !== null ? hoverR : curR;
+            const activeF = (AppState.kValue * prod) / (activeR * activeR);
+            document.getElementById('chart1-hover-info').textContent = `r = ${activeR.toFixed(2)} m | F = ${formatForce(activeF)}`;
+
+            if (hoverR !== null) {
+                const hx = pad.left + ((hoverR - rMin) / (rMax - rMin)) * plotW;
+                const hy = H - pad.bottom - Math.min(1, activeF / maxF) * plotH;
+                ctx.setLineDash([4, 4]);
+                ctx.strokeStyle = '#38BDF8';
+                ctx.beginPath();
+                ctx.moveTo(hx, H - pad.bottom);
+                ctx.lineTo(hx, hy);
+                ctx.lineTo(pad.left, hy);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#38BDF8';
+                ctx.beginPath();
+                ctx.arc(hx, hy, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawForceChargeChart(hoverQMicro = null) {
+            const canvas = document.getElementById('chart-force-charge');
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            if (rect.width <= 0) return;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            const W = rect.width, H = rect.height;
+            const pad = { top: 25, right: 25, bottom: 40, left: 55 };
+            const plotW = W - pad.left - pad.right;
+            const plotH = H - pad.top - pad.bottom;
+
+            ctx.fillStyle = '#09101A';
+            ctx.fillRect(0, 0, W, H);
+
+            const qMaxMicro = 10; // μC
+            const fixedQ = AppState.chart2Target === 'q1' ? Math.abs(AppState.q2) : Math.abs(AppState.q1);
+            const currentVarMicro = Math.min(qMaxMicro, Math.abs(AppState.chart2Target === 'q1' ? AppState.q1 : AppState.q2) * 1e6);
+            const maxF = Math.max(0.1, (AppState.kValue * (qMaxMicro * 1e-6) * fixedQ) / (AppState.r * AppState.r));
+
+            // محاور
+            ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, pad.top);
+            ctx.lineTo(pad.left, H - pad.bottom);
+            ctx.lineTo(W - pad.right, H - pad.bottom);
+            ctx.stroke();
+
+            ctx.fillStyle = '#94A3B8';
+            ctx.font = 'bold 11px Cairo';
+            ctx.textAlign = 'center';
+            ctx.fillText(`مقدار الشحنة |${AppState.chart2Target}| (μC)`, pad.left + plotW / 2, H - 10);
+
+            // خط التناسب الطردي
+            ctx.strokeStyle = '#34D399';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, H - pad.bottom);
+            ctx.lineTo(W - pad.right, pad.top);
+            ctx.stroke();
+
+            // نقطة التشغيل الحالية
+            const curF = (AppState.kValue * (currentVarMicro * 1e-6) * fixedQ) / (AppState.r * AppState.r);
+            const curX = pad.left + (currentVarMicro / qMaxMicro) * plotW;
+            const curY = H - pad.bottom - Math.min(1, curF / maxF) * plotH;
+
+            ctx.fillStyle = '#D8B45A';
+            ctx.beginPath();
+            ctx.arc(curX, curY, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            const activeQ = hoverQMicro !== null ? hoverQMicro : currentVarMicro;
+            const activeF = (AppState.kValue * (activeQ * 1e-6) * fixedQ) / (AppState.r * AppState.r);
+            document.getElementById('chart2-hover-info').textContent = `|${AppState.chart2Target}| = ${activeQ.toFixed(1)} μC | F = ${formatForce(activeF)}`;
+
+            if (hoverQMicro !== null) {
+                const hx = pad.left + (hoverQMicro / qMaxMicro) * plotW;
+                const hy = H - pad.bottom - Math.min(1, activeF / maxF) * plotH;
+                ctx.fillStyle = '#38BDF8';
+                ctx.beginPath();
+                ctx.arc(hx, hy, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function setupChartHoverEvents() {
+            const c1 = document.getElementById('chart-force-distance');
+            const c2 = document.getElementById('chart-force-charge');
+
+            const handleC1 = (e) => {
+                const rect = c1.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const x = clientX - rect.left;
+                const padLeft = 55, padRight = 25;
+                const ratio = Math.max(0, Math.min(1, (x - padLeft) / (rect.width - padLeft - padRight)));
+                const rVal = 0.1 + ratio * 0.9;
+                drawForceDistanceChart(rVal);
+            };
+            c1.addEventListener('mousemove', handleC1);
+            c1.addEventListener('touchmove', handleC1);
+            c1.addEventListener('mouseleave', () => drawForceDistanceChart(null));
+
+            const handleC2 = (e) => {
+                const rect = c2.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const x = clientX - rect.left;
+                const padLeft = 55, padRight = 25;
+                const ratio = Math.max(0, Math.min(1, (x - padLeft) / (rect.width - padLeft - padRight)));
+                const qVal = ratio * 10;
+                drawForceChargeChart(qVal);
+            };
+            c2.addEventListener('mousemove', handleC2);
+            c2.addEventListener('touchmove', handleC2);
+            c2.addEventListener('mouseleave', () => drawForceChargeChart(null));
+        }
+
+        // ==========================================
+        // 10. مختبر التجارب الجاهزة (8 تجارب)
+        // ==========================================
+        const GUIDED_EXPERIMENTS = [
+            {
+                id: 1,
+                title: '1. تنافر شحنتين موجبتين',
+                goal: 'دراسة طبيعة القوة المتبادلة بين شحنتين موجبتين متماثلتين في الإشارة.',
+                q1: 4, q2: 4, r: 0.4,
+                expected: 'F ≈ 0.8988 N (قوة تنافر)',
+                explanation: 'تنشأ قوة تنافر تدفع الشحنتين بعيداً عن بعضهما على امتداد الخط الواصل بين مركزيهما.',
+                conclusion: 'الشحنات المتشابهة في الإشارة تتنافر دائماً.'
+            },
+            {
+                id: 2,
+                title: '2. تنافر شحنتين سالبتين',
+                goal: 'التحقق من أن الشحنتين السالبتين تتنافران بنفس قانون الشحنات الموجبة.',
+                q1: -4, q2: -4, r: 0.4,
+                expected: 'F ≈ 0.8988 N (قوة تنافر)',
+                explanation: 'حاصل ضرب سالب في سالب يعطي قيمة موجبة للقوة الطاردة، واتجاه خطوط المجال يتجه نحو داخل كل شحنة.',
+                conclusion: 'نوع التفاعل يعتمد على تماثل أو اختلاف الإشارة وليس نوعها.'
+            },
+            {
+                id: 3,
+                title: '3. تجاذب شحنة موجبة وسالبة (المثال القياسي)',
+                goal: 'قياس قوة التجاذب الكهروستاتيكية بين شحنتين متعاكستين في الإشارة.',
+                q1: 3, q2: -3, r: 0.4,
+                expected: 'F ≈ 0.5055 N (قوة تجاذب)',
+                explanation: 'تتجه خطوط المجال الكهربائي من الشحنة الموجبة إلى السالبة وتنجذب الشحنتان نحو بعضهما.',
+                conclusion: 'الشحنات المختلفة في الإشارة تتجاذب بقوة تتناسب طردياً مع حاصل ضربهما.'
+            },
+            {
+                id: 4,
+                title: '4. مضاعفة الشحنة الأولى (2q₁)',
+                goal: 'اختبار أثر مضاعفة مقدار الشحنة الأولى مع ثبات الشحنة الثانية والمسافة.',
+                q1: 6, q2: -3, r: 0.4,
+                expected: 'F ≈ 1.0111 N (تتضاعف القوة مرتين)',
+                explanation: 'بمضاعفة q₁ من 3 μC إلى 6 μC تضاعفت القوة من 0.5055 N إلى 1.0111 N.',
+                conclusion: 'القوة الكهربائية تتناسب طردياً مع مقدار الشحنة الأولى (F ∝ q₁).'
+            },
+            {
+                id: 5,
+                title: '5. مضاعفة الشحنة الثانية (2q₂)',
+                goal: 'اختبار أثر مضاعفة مقدار الشحنة الثانية مع ثبات بقية العوامل.',
+                q1: 3, q2: -6, r: 0.4,
+                expected: 'F ≈ 1.0111 N (تتضاعف القوة مرتين)',
+                explanation: 'تؤثر كل شحنة في الأخرى بنفس المقدار وفق قانون نيوتن الثالث، لذا مضاعفة q₂ تعطي نفس أثر مضاعفة q₁.',
+                conclusion: 'القوة الكهربائية متبادلة وتتناسب طردياً مع مقدار الشحنة الثانية (F ∝ q₂).'
+            },
+            {
+                id: 6,
+                title: '6. مضاعفة المسافة (2r)',
+                goal: 'التحقق من قانون التربيع العكسي عند مضاعفة المسافة بين الشحنتين.',
+                q1: 3, q2: -3, r: 0.8,
+                expected: 'F ≈ 0.1264 N (تقل القوة إلى الربع)',
+                explanation: 'عند زيادة المسافة من 0.4 m إلى 0.8 m (الضعف)، تقل القوة بمقدار (1/2)² = 1/4 من قيمتها الأصلية.',
+                conclusion: 'القوة الكهربائية تتناسب عكسياً مع مربع المسافة (F ∝ 1/r²).'
+            },
+            {
+                id: 7,
+                title: '7. تقليل المسافة إلى النصف (0.5r)',
+                goal: 'ملاحظة التضاعف الرباعي للقوة عند تقريب الشحنتين إلى نصف المسافة.',
+                q1: 3, q2: -3, r: 0.2,
+                expected: 'F ≈ 2.0222 N (تتضاعف القوة 4 مرات)',
+                explanation: 'تقليل المسافة من 0.4 m إلى 0.2 m يؤدي لزيادة القوة بمقدار 1/(0.5)² = 4 أضعاف.',
+                conclusion: 'اقتراب الشحنات يضاعف القوة الكهروستاتيكية بشكل تربيعي سريع.'
+            },
+            {
+                id: 8,
+                title: '8. مقارنة شحنات مختلفة المقادير (قانون الفعل ورد الفعل)',
+                goal: 'إثبات تساوي القوتين المتبادلتين حتى لو اختلفت الشحنتان في المقدار بشكل كبير.',
+                q1: 1, q2: 9, r: 0.3,
+                expected: 'F ≈ 0.8988 N (متساوية على الشحنتين)',
+                explanation: 'رغم أن q₂ أكبر بـ 9 مرات من q₁، إلا أن القوة المؤثرة على q₁ تساوي تماماً القوة المؤثرة على q₂ في المقدار وتعاكسها في الاتجاه.',
+                conclusion: 'القوى الكهروستاتيكية تخضع لقانون نيوتن الثالث للفعل ورد الفعل.'
+            }
+        ];
+
+        function renderGuidedExperiments() {
+            const grid = document.getElementById('experiments-grid');
+            grid.innerHTML = GUIDED_EXPERIMENTS.map(exp => `
+                <div class="bg-white dark:bg-navy-850 rounded-2xl p-5 border border-slate-200 dark:border-gold-500/20 shadow-sm flex flex-col justify-between space-y-4">
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-base font-extrabold text-navy-900 dark:text-gold-400">${exp.title}</h3>
+                            <span dir="ltr" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-navy-900 text-xs font-mono font-bold text-slate-700 dark:text-slate-300">
+                                q₁=${exp.q1}μC, q₂=${exp.q2}μC, r=${exp.r}m
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300"><strong class="text-navy-900 dark:text-white">الهدف:</strong> ${exp.goal}</p>
+                        <div class="p-2.5 rounded-xl bg-gold-500/10 border border-gold-500/25 text-xs font-bold text-gold-700 dark:text-gold-300">
+                            النتيجة المتوقعة: <span dir="ltr">${exp.expected}</span>
+                        </div>
+                        <p class="text-xs text-slate-600 dark:text-slate-400"><strong class="text-slate-800 dark:text-slate-200">التفسير:</strong> ${exp.explanation}</p>
+                        <p class="text-xs text-emerald-600 dark:text-emerald-400 font-bold">✓ الاستنتاج: ${exp.conclusion}</p>
+                    </div>
+                    <div class="flex gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                        <button onclick="launchGuidedExperiment(${exp.id})" class="flex-1 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-navy-950 font-extrabold text-xs transition">
+                            ▶ تشغيل التجربة في المحاكاة
+                        </button>
+                        <button onclick="resetCalculatorDefaults()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-navy-700 text-xs font-bold transition">
+                            ↺ ضبط
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function launchGuidedExperiment(id) {
+            const exp = GUIDED_EXPERIMENTS.find(e => e.id === id);
+            if (!exp) return;
+            setSimPreset(exp.q1, exp.q2, exp.r);
+            document.getElementById('calc-notes').value = exp.title;
+            navigateTo('simulation');
+            showToast(`تم تحميل: ${exp.title}`, 'success');
+        }
+
+        // ==========================================
+        // 11. سجل التجارب (LocalStorage, CSV, Compare, Print)
+        // ==========================================
+        function initLogs() {
+            const saved = localStorage.getItem('coulomb_lab_logs');
+            if (saved) {
+                try {
+                    AppState.logs = JSON.parse(saved);
+                } catch (e) {
+                    AppState.logs = [];
+                }
+            }
+            // بيانات تجريبية أولية واضحة عند أول زيارة
+            if (!AppState.logs || AppState.logs.length === 0) {
+                AppState.logs = [
+                    {
+                        id: 101,
+                        date: '2026/12/10 - 10:15 ص',
+                        q1Display: '+3 μC',
+                        q2Display: '-3 μC',
+                        rDisplay: '0.400 m',
+                        q1SI: 3e-6,
+                        q2SI: -3e-6,
+                        rSI: 0.4,
+                        force: 0.5055,
+                        type: 'تجاذب',
+                        notes: 'التجربة القياسية للتحقق من قانون كولوم'
+                    },
+                    {
+                        id: 102,
+                        date: '2026/12/10 - 10:30 ص',
+                        q1Display: '+4 μC',
+                        q2Display: '+4 μC',
+                        rDisplay: '0.400 m',
+                        q1SI: 4e-6,
+                        q2SI: 4e-6,
+                        rSI: 0.4,
+                        force: 0.8988,
+                        type: 'تنافر',
+                        notes: 'دراسة تنافر شحنتين موجبتين متماثلتين'
+                    }
+                ];
+                persistLogs();
+            }
+            updateHomeStats();
+        }
+
+        function persistLogs() {
+            localStorage.setItem('coulomb_lab_logs', JSON.stringify(AppState.logs));
+            updateHomeStats();
+        }
+
+        function updateHomeStats() {
+            const count = AppState.logs.length;
+            document.getElementById('home-saved-count').textContent = count;
+            document.getElementById('sidebar-log-count').textContent = count;
+            document.getElementById('home-last-force').textContent = formatForce(AppState.force);
+            const typeNames = { attraction: 'قوة تجاذب', repulsion: 'قوة تنافر', zero: 'منعدمة (0)' };
+            document.getElementById('home-last-type').textContent = typeNames[AppState.forceType] || 'قوة تجاذب';
+        }
+
+        function saveCurrentExperiment() {
+            const notes = document.getElementById('calc-notes').value.trim() || 'تجربة مخبرية مسجلة';
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('ar-SA') + ' - ' + now.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+            const typeMap = { attraction: 'تجاذب', repulsion: 'تنافر', zero: 'منعدمة' };
+
+            const newEntry = {
+                id: AppState.logs.length > 0 ? Math.max(...AppState.logs.map(l => l.id)) + 1 : 1,
+                date: dateStr,
+                q1Display: `${(AppState.q1 * 1e6).toFixed(2)} μC`,
+                q2Display: `${(AppState.q2 * 1e6).toFixed(2)} μC`,
+                rDisplay: `${AppState.r.toFixed(3)} m`,
+                q1SI: AppState.q1,
+                q2SI: AppState.q2,
+                rSI: AppState.r,
+                force: AppState.force,
+                type: typeMap[AppState.forceType],
+                notes
+            };
+
+            AppState.logs.unshift(newEntry);
+            persistLogs();
+            playTone(720, 0.09);
+            showToast('تم حفظ التجربة في السجل بنجاح!', 'success');
+        }
+
+        function renderHistoryTable() {
+            const tbody = document.getElementById('history-table-body');
+            if (AppState.logs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">لا توجد تجارب محفوظة حالياً. احفظ تجربة من الحاسبة لعرضها هنا.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = AppState.logs.map(log => {
+                const checked = AppState.selectedLogIds.has(log.id) ? 'checked' : '';
+                const badgeClass = log.type === 'تجاذب' ? 'bg-sky-500/15 text-sky-500' : (log.type === 'تنافر' ? 'bg-red-500/15 text-red-500' : 'bg-slate-500/15 text-slate-400');
+                return `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-navy-900/60 transition">
+                        <td class="py-3 px-2 no-print">
+                            <input type="checkbox" ${checked} onchange="toggleSelectLog(${log.id})" class="w-4 h-4 accent-gold-500 rounded cursor-pointer">
+                        </td>
+                        <td class="py-3 px-2 font-bold text-gold-600 dark:text-gold-400">#${log.id}</td>
+                        <td class="py-3 px-2 text-xs text-slate-500 dark:text-slate-400">${log.date}</td>
+                        <td dir="ltr" class="py-3 px-2 font-mono font-bold text-right">${log.q1Display}</td>
+                        <td dir="ltr" class="py-3 px-2 font-mono font-bold text-right">${log.q2Display}</td>
+                        <td dir="ltr" class="py-3 px-2 font-mono text-right">${log.rDisplay}</td>
+                        <td dir="ltr" class="py-3 px-2 font-mono font-extrabold text-emerald-600 dark:text-emerald-400 text-right">${formatForce(log.force)}</td>
+                        <td class="py-3 px-2"><span class="px-2.5 py-1 rounded-lg text-xs font-bold ${badgeClass}">${log.type}</span></td>
+                        <td class="py-3 px-2 text-xs max-w-xs truncate">${log.notes}</td>
+                        <td class="py-3 px-2 no-print">
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="reopenLog(${log.id})" title="فتح في المحاكاة" class="px-2.5 py-1 rounded-lg bg-gold-500/20 text-gold-600 dark:text-gold-400 text-xs font-bold hover:bg-gold-500/30">فتح</button>
+                                <button onclick="deleteLog(${log.id})" title="حذف" class="px-2.5 py-1 rounded-lg bg-red-500/15 text-red-500 text-xs font-bold hover:bg-red-500/25">حذف</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            document.getElementById('selected-compare-count').textContent = AppState.selectedLogIds.size;
+        }
+
+        function toggleSelectLog(id) {
+            if (AppState.selectedLogIds.has(id)) AppState.selectedLogIds.delete(id);
+            else AppState.selectedLogIds.add(id);
+            document.getElementById('selected-compare-count').textContent = AppState.selectedLogIds.size;
+        }
+
+        function reopenLog(id) {
+            const log = AppState.logs.find(l => l.id === id);
+            if (!log) return;
+            setSimPreset(log.q1SI * 1e6, log.q2SI * 1e6, log.rSI);
+            document.getElementById('calc-notes').value = log.notes;
+            navigateTo('simulation');
+            showToast(`تمت إعادة فتح التجربة #${id}`, 'success');
+        }
+
+        function deleteLog(id) {
+            customConfirm('حذف التجربة', `هل أنت متأكد من رغبتك في حذف التجربة رقم #${id} من السجل؟`, () => {
+                AppState.logs = AppState.logs.filter(l => l.id !== id);
+                AppState.selectedLogIds.delete(id);
+                persistLogs();
+                renderHistoryTable();
+                showToast('تم حذف التجربة', 'info');
+            });
+        }
+
+        function compareSelectedLogs() {
+            if (AppState.selectedLogIds.size < 2) {
+                showToast('يرجى تحديد تجربتين على الأقل للمقارنة بينهما', 'error');
+                return;
+            }
+            const selected = AppState.logs.filter(l => AppState.selectedLogIds.has(l.id));
+            const panel = document.getElementById('comparison-panel');
+            const wrapper = document.getElementById('comparison-table-wrapper');
+
+            wrapper.innerHTML = `
+                <table class="w-full text-right text-xs border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100 dark:bg-navy-900">
+                            <th class="p-2.5 font-bold">المعيار</th>
+                            ${selected.map(s => `<th class="p-2.5 font-extrabold text-gold-500">التجربة #${s.id}</th>`).join('')}
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                        <tr><td class="p-2.5 font-bold">الشحنة q₁</td>${selected.map(s => `<td dir="ltr" class="p-2.5 font-mono text-right">${s.q1Display}</td>`).join('')}</tr>
+                        <tr><td class="p-2.5 font-bold">الشحنة q₂</td>${selected.map(s => `<td dir="ltr" class="p-2.5 font-mono text-right">${s.q2Display}</td>`).join('')}</tr>
+                        <tr><td class="p-2.5 font-bold">المسافة r</td>${selected.map(s => `<td dir="ltr" class="p-2.5 font-mono text-right">${s.rDisplay}</td>`).join('')}</tr>
+                        <tr><td class="p-2.5 font-bold">القوة F</td>${selected.map(s => `<td dir="ltr" class="p-2.5 font-mono font-bold text-emerald-500 text-right">${formatForce(s.force)}</td>`).join('')}</tr>
+                        <tr><td class="p-2.5 font-bold">نوع القوة</td>${selected.map(s => `<td class="p-2.5 font-bold">${s.type}</td>`).join('')}</tr>
+                        <tr><td class="p-2.5 font-bold">الملاحظات</td>${selected.map(s => `<td class="p-2.5">${s.notes}</td>`).join('')}</tr>
+                    </tbody>
+                </table>
+            `;
+            panel.classList.remove('hidden');
+        }
+
+        function exportLogsCSV() {
+            if (AppState.logs.length === 0) {
+                showToast('السجل فارغ، لا توجد بيانات للتصدير', 'error');
+                return;
+            }
+            const headers = ['رقم التجربة', 'التاريخ', 'q1', 'q2', 'المسافة r', 'القوة F (N)', 'نوع القوة', 'الملاحظات'];
+            const rows = AppState.logs.map(l => [
+                l.id, `"${l.date}"`, `"${l.q1Display}"`, `"${l.q2Display}"`, `"${l.rDisplay}"`, l.force, `"${l.type}"`, `"${l.notes}"`
+            ]);
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Coulomb_Lab_Experiments.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('تم تصدير سجل التجارب بصيغة CSV', 'success');
+        }
+
+        function printFullReport() {
+            window.print();
+        }
+
+        // ==========================================
+        // 12. الاختبارات التقييمية التفاعلية (Quiz)
+        // ==========================================
+        const QUIZ_QUESTIONS = [
+            {
+                q: '1. إذا تضاعفت المسافة بين شحنتين نقطيتين إلى مثلي ما كانت عليه، فإن مقدار القوة الكهربائية المتبادلة بينهما:',
+                options: ['يتضاعف مرتين', 'يقل إلى النصف', 'يقل إلى الربع', 'يتضاعف أربع مرات'],
+                correct: 2,
+                explanation: 'وفق قانون التربيع العكسي (F ∝ 1/r²)، عند مضاعفة المسافة (2r) تصبح القوة 1/(2)² = 1/4 من قيمتها الأصلية.'
+            },
+            {
+                q: '2. شحنتان نقطيتان q₁ = +3 μC و q₂ = -3 μC تفصلهما مسافة 0.4 m في الهواء، ما مقدار ونوع القوة المتبادلة؟',
+                options: ['0.5055 N تنافر', '0.5055 N تجاذب', '1.2500 N تجاذب', '0.2527 N تنافر'],
+                correct: 1,
+                explanation: 'F = (8.98755×10⁹ × 9×10⁻¹²) / (0.4)² = 0.5055 N، وبما أن الإشارتين مختلفتان فالقوة تجاذب.'
+            },
+            {
+                q: '3. (صح أم خطأ): خطوط المجال الكهربائي تخرج من الشحنة السالبة وتدخل إلى الشحنة الموجبة.',
+                options: ['صح', 'خطأ'],
+                correct: 1,
+                explanation: 'خطأ؛ خطوط المجال الكهربائي تخرج من الشحنة الموجبة (+) وتدخل إلى الشحنة السالبة (-).'
+            },
+            {
+                q: '4. ما وحدة قياس ثابت كولوم (k) في النظام الدولي للوحدات (SI)؟',
+                options: ['N·m²/C²', 'N·C²/m²', 'N/C', 'C²/N·m'],
+                correct: 0,
+                explanation: 'من العلاقة k = F·r² / (q₁·q₂) نجد أن وحدته هي نيوتن·متر² / كولوم² (N·m²/C²).'
+            },
+            {
+                q: '5. إذا كانت إحدى الشحنتين متعادلة كهربائياً (q₂ = 0)، فإن القوة الكهروستاتيكية النقية بينهما تساوي:',
+                options: ['ما لا نهاية', 'تعتمد على المسافة فقط', 'صفراً', 'تساوي قيمة الشحنة الأولى'],
+                correct: 2,
+                explanation: 'عند تعويض q₂ = 0 في البسط يصبح ناتج قانون كولوم مساوياً للصفر.'
+            },
+            {
+                q: '6. (صح أم خطأ): إذا كانت الشحنة q₁ أكبر بـ 10 مرات من q₂، فإن القوة التي تؤثر بها q₁ على q₂ أكبر بـ 10 مرات من القوة التي تؤثر بها q₂ على q₁.',
+                options: ['صح', 'خطأ'],
+                correct: 1,
+                explanation: 'خطأ؛ القوتان متساويتان تماماً في المقدار ومتعاكستان في الاتجاه طبقاً لقانون نيوتن الثالث.'
+            },
+            {
+                q: '7. الجهاز الذي استخدمه العالم شارل كولوم لقياس القوة الكهربائية بين الشحنات بدقة هو:',
+                options: ['الجلفانومتر', 'ميزان اللي (Torsion Balance)', 'الأميتر الحراري', 'المكثف المستوي'],
+                correct: 1,
+                explanation: 'ابتكر كولوم ميزان اللي الحساس لقياس زوايا الالتواء الناتجة عن القوى الكهربائية الدقيقة.'
+            },
+            {
+                q: '8. شحنتان نقطيتان قوة التنافر بينهما 10 N، إذا ضاعفنا مقدار كل من الشحنتين مع ثبات المسافة، فكم تصبح القوة الجديدة؟',
+                options: ['20 N', '40 N', '5 N', '10 N'],
+                correct: 1,
+                explanation: 'مضاعفة q₁ تضاعف القوة مرتين، ومضاعفة q₂ تضاعفها مرتين أيضاً، فيكون الناتج 2 × 2 × 10 = 40 N.'
+            }
+        ];
+
+        let quizAnswers = {};
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-questions-container');
+            container.innerHTML = QUIZ_QUESTIONS.map((item, qIdx) => {
+                const answeredIdx = quizAnswers[qIdx];
+                const isAnswered = answeredIdx !== undefined;
+
+                return `
+                    <div class="bg-white dark:bg-navy-850 rounded-2xl p-5 border border-slate-200 dark:border-gold-500/20 shadow-sm space-y-3">
+                        <h3 class="text-sm md:text-base font-extrabold text-navy-900 dark:text-white">${item.q}</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            ${item.options.map((opt, oIdx) => {
+                                let btnClass = 'bg-slate-50 dark:bg-navy-900 border-slate-200 dark:border-slate-700 hover:border-gold-500';
+                                if (isAnswered) {
+                                    if (oIdx === item.correct) {
+                                        btnClass = 'bg-emerald-500/20 border-emerald-500 text-emerald-700 dark:text-emerald-300 font-extrabold';
+                                    } else if (oIdx === answeredIdx) {
+                                        btnClass = 'bg-red-500/20 border-red-500 text-red-700 dark:text-red-300 font-bold';
+                                    } else {
+                                        btnClass = 'bg-slate-50 dark:bg-navy-900/50 border-slate-200 dark:border-slate-800 opacity-60';
+                                    }
+                                }
+                                return `
+                                    <button ${isAnswered ? 'disabled' : ''} onclick="answerQuizQuestion(${qIdx}, ${oIdx})" class="p-3 rounded-xl border text-right text-xs md:text-sm transition ${btnClass}">
+                                        ${opt}
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                        ${isAnswered ? `
+                            <div class="p-3 rounded-xl text-xs ${answeredIdx === item.correct ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'}">
+                                <strong>${answeredIdx === item.correct ? '✓ إجابة صحيحة:' : '✕ إجابة غير صحيحة:'}</strong> ${item.explanation}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+            updateQuizScore();
+        }
+
+        function answerQuizQuestion(qIdx, oIdx) {
+            quizAnswers[qIdx] = oIdx;
+            const isCorrect = oIdx === QUIZ_QUESTIONS[qIdx].correct;
+            playTone(isCorrect ? 740 : 260, 0.1);
+            renderQuiz();
+        }
+
+        function updateQuizScore() {
+            let score = 0;
+            Object.keys(quizAnswers).forEach(k => {
+                if (quizAnswers[k] === QUIZ_QUESTIONS[k].correct) score++;
+            });
+            const total = QUIZ_QUESTIONS.length;
+            const answeredCount = Object.keys(quizAnswers).length;
+            document.getElementById('quiz-score-badge').textContent = `${score} / ${total}`;
+
+            const perfLabel = document.getElementById('quiz-performance-label');
+            if (answeredCount === 0) {
+                perfLabel.textContent = 'ابدأ بالإجابة على الأسئلة لتقييم مستواك العلمي';
+            } else if (answeredCount < total) {
+                perfLabel.textContent = `أجبت على ${answeredCount} من ${total} أسئلة... استمر!`;
+            } else {
+                const pct = (score / total) * 100;
+                if (pct >= 85) perfLabel.textContent = '🏆 مستوى متميز جداً! إتقان رائع لقانون كولوم والمجال الكهربائي.';
+                else if (pct >= 60) perfLabel.textContent = '🌟 مستوى جيد جداً! راجع التفسيرات لتعزيز فهمك الكامل.';
+                else perfLabel.textContent = '📖 بحاجة لمراجعة المكتبة التعليمية والمحاكاة ثم إعادة المحاولة.';
+            }
+        }
+
+        function resetQuiz() {
+            quizAnswers = {};
+            renderQuiz();
+            showToast('تمت إعادة ضبط الاختبار', 'info');
+        }
+
+        // ==========================================
+        // 13. حركة الخلفية البصرية في الصفحة الرئيسية
+        // ==========================================
+        function initHeroAnimation() {
+            const canvas = document.getElementById('hero-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+
+            const resize = () => {
+                canvas.width = canvas.offsetWidth;
+                canvas.height = canvas.offsetHeight;
+            };
+            resize();
+            window.addEventListener('resize', resize);
+
+            for (let i = 0; i < 24; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    vx: (Math.random() - 0.5) * 0.6,
+                    vy: (Math.random() - 0.5) * 0.6,
+                    positive: i % 2 === 0
+                });
+            }
+
+            function animate() {
+                if (AppState.currentPage === 'home') {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    particles.forEach((p, idx) => {
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+                        if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+                        // رسم خطوط مجال خفيفة بين الجسيمات القريبة
+                        for (let j = idx + 1; j < particles.length; j++) {
+                            const p2 = particles[j];
+                            const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+                            if (dist < 130) {
+                                ctx.strokeStyle = `rgba(216, 180, 90, ${(1 - dist / 130) * 0.25})`;
+                                ctx.lineWidth = 1;
+                                ctx.beginPath();
+                                ctx.moveTo(p.x, p.y);
+                                ctx.lineTo(p2.x, p2.y);
+                                ctx.stroke();
+                            }
+                        }
+
+                        ctx.fillStyle = p.positive ? 'rgba(239, 68, 68, 0.7)' : 'rgba(59, 130, 246, 0.7)';
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                }
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        // ==========================================
+        // 14. تهيئة التطبيق عند التحميل
+        // ==========================================
+        window.onload = function () {
+            initTheme();
+            initLogs();
+            runCalculator(false);
+            renderGuidedExperiments();
+            renderHistoryTable();
+            renderQuiz();
+            setupTwoChargeDragEvents();
+            setupMultiChargeDragEvents();
+            setupChartHoverEvents();
+            initHeroAnimation();
+
+            window.addEventListener('resize', () => {
+                if (AppState.currentPage === 'simulation') {
+                    resizeSimCanvases();
+                    drawTwoChargeSimulation();
+                    drawMultiChargeSimulation();
+                } else if (AppState.currentPage === 'charts') {
+                    drawAllCharts();
+                }
+            });
+        };
+    </script>
+</body>
+</html>
